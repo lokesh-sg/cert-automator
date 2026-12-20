@@ -18,9 +18,22 @@ def load_version():
             return json.load(f)
     return {"major": 1, "minor": 1, "patch": 0, "last_date": "", "daily_build": 0}
 
+def _write_json_fresh(path, data, indent=None):
+    """Unlinks before writing and updates mtime so SMB/BuildKit/Git never reuse stale same-size caches."""
+    if os.path.exists(path):
+        os.remove(path)
+    with open(path, 'w') as f:
+        if indent is not None:
+            json.dump(data, f, indent=indent)
+        else:
+            json.dump(data, f)
+    try:
+        os.utime(path, None)
+    except OSError:
+        pass
+
 def save_version(version):
-    with open(VERSION_FILE, 'w') as f:
-        json.dump(version, f, indent=4)
+    _write_json_fresh(VERSION_FILE, version, indent=4)
 
 def increment_build(version):
     today = datetime.datetime.now().strftime("%Y%m%d")
@@ -59,6 +72,11 @@ def main():
     ver_str = f"v{new_version['major']}.{new_version['minor']}.{new_version.get('patch', 0)}.{new_version['last_date']}.{new_version['daily_build']:02d}"
     print(f"Build version: {ver_str}")
 
+    # 1.5 Write version.json BEFORE backup and prod copy so snapshots always carry the current version
+    app_version_data = {"version": ver_str}
+    _write_json_fresh(os.path.join(SOURCE_DIR, "version.json"), app_version_data)
+    print(" wrote version.json to dev/app.")
+
     # 2. Archive to /code_backup (Unzipped)
     os.makedirs(CODE_BACKUP_DIR, exist_ok=True)
     backup_path = copy_source(new_version, SOURCE_DIR, CODE_BACKUP_DIR)
@@ -68,14 +86,9 @@ def main():
     deploy_to_prod(SOURCE_DIR, PROD_DIR)
     print(f"Deployed to: {PROD_DIR}")
 
-    # 3.5 Copy version.json to app directories for runtime usage
-    # We save a simplified {"version": "vX.Y_buildZ"} for easier parsing by app
-    app_version_data = {"version": ver_str}
-    with open(os.path.join(SOURCE_DIR, "version.json"), 'w') as f:
-        json.dump(app_version_data, f)
-    with open(os.path.join(PROD_DIR, "version.json"), 'w') as f:
-        json.dump(app_version_data, f)
-    print(" synced version.json to app directories.")
+    # 3.5 Ensure prod/app/version.json has a fresh mtime and exact build string
+    _write_json_fresh(os.path.join(PROD_DIR, "version.json"), app_version_data)
+    print(" synced version.json to prod/app.")
 
     # 4. Also copy Dockerfile to prod if not present or updated
     dev_dockerfile = "dev/Dockerfile"
