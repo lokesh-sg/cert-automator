@@ -10,6 +10,9 @@ from .syncthing_handler import SyncthingHandler
 from .wazuh_handler import WazuhHandler
 from .heimdall_handler import HeimdallHandler
 from .clearpass_handler import ArubaClearPassHandler
+from .aruba_aos8_handler import ArubaMobilityMasterHandler, ArubaControllerHandler
+from .aruba_cx_handler import ArubaCXHandler
+from .aruba_aoss_handler import ArubaAOSSHandler
 from .portainer_handler import PortainerHandler
 from .linux_handler import GenericLinuxHandler
 from .webhook_handler import GenericWebhookHandler
@@ -26,6 +29,10 @@ HANDLERS = {
     'wazuh': WazuhHandler,
     'heimdall': HeimdallHandler,
     'clearpass': ArubaClearPassHandler,
+    'aruba_mm': ArubaMobilityMasterHandler,
+    'aruba_md': ArubaControllerHandler,
+    'aruba_cx': ArubaCXHandler,
+    'aruba_aoss': ArubaAOSSHandler,
     'portainer': PortainerHandler,
     'linux': GenericLinuxHandler,
     'webhook': GenericWebhookHandler,
@@ -361,10 +368,10 @@ class CertManager:
         if not self.validate_certs(cert_pack):
             return {"success": False, "message": f"Certificates not found for pack: {cert_pack or 'Default'}"}
 
-        svc_type = target.get('type')
-        handler_cls = HANDLERS.get(svc_type)
-        if not handler_cls:
-            return {"success": False, "message": f"Unknown service type: {svc_type}"}
+        try:
+            handler = self.get_handler(target)
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
 
         cert_path, key_path = self.get_cert_paths(cert_pack)
 
@@ -394,7 +401,6 @@ class CertManager:
                 
                 # Legacy/Fallback: key_path remains pointing to 'privkey.pem' if 'privkey.enc' missing.
                 
-                handler = handler_cls(target)
                 result = handler.renew(cert_path, key_path)
                 
             finally:
@@ -473,13 +479,11 @@ class CertManager:
         target = next((s for s in services if s.get('name') == service_name), None)
         if not target: return {"success": False, "message": "Service not found"}
         
-        svc_type = target.get('type')
-        handler_cls = HANDLERS.get(svc_type)
-        if not handler_cls: return {"success": False, "message": "Unknown type"}
-        
         try:
-            handler = handler_cls(target)
+            handler = self.get_handler(target)
             return handler.cleanup_expired()
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
         except Exception as e:
             return {"success": False, "message": str(e)}
 

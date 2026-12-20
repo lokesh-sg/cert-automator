@@ -23,21 +23,20 @@ CertAutomator is a powerful, secure, and user-friendly web application designed 
 
 ### Broad Integration Support
 CertAutomator speaks the language of your favorite local and enterprise services:
-- **API Drivers**: Proxmox, TrueNAS (SCALE/CORE), OPNsense, Portainer.
+- **API Drivers**: Proxmox, TrueNAS (SCALE/CORE), OPNsense, Portainer, Aruba CX Switches (AOS-CX REST `v10.xx`).
+- **Hybrid Network Automation**: Aruba Mobility Master / Conductor & Controller / Gateway (AOS 8 REST `:4343` + SCP), Aruba ProCurve / AOS-S Switches (SSH + REST `cli_batch`).
 - **SSH/SCP Tunneling**: Syncthing, Wazuh, Heimdall, Generic Linux.
 - **Advanced Conversion**: Aruba ClearPass (PEM to PFX auto-conversion).
-- **Extensible**: Generic Webhooks and custom handler support.
+- **Extensible**: Generic Webhooks and custom alias handler support.
 
 ---
 
-## What's New in v1.2.1?
-- **Background Watchdog & Startup Scheduler**: Activates automatic background health checks and 12:30 AM nightly pulls and renewals under Gunicorn WSGI.
-- **Portainer & Distroless Hardening**: Resolves `ls` missing errors on distroless/scratch Portainer CE containers and captures stable container names (`docker restart portainer`) with self-healing recovery.
-- **SSH Sudo Refinement**: Directly supplies sudo passwords via `sudo -S` when required, eliminating false `sudo: a password is required` alarm log errors.
-- **In-App Emergency Recovery Key Generator**: Authenticated users can generate or rotate their 32-character Emergency Recovery Key directly from Settings.
-- **Zero-Loss Password Reset**: Dual-Envelope Cryptography allows Master Passwords to be reset via `/api/recover` using a 32-character Emergency Recovery Key without losing vault configurations or SSL keys.
-- **Automatic Legacy Vault Migration**: Upgrades legacy single-password `auth.json` configurations to Dual-Envelope mode transparently on first login.
-- **Vulnerability Remediation & Dependency Bump**: Updated core PyPI packages (`cryptography>=50.0.2`, `urllib3>=2.8.0`, `certifi>=2026.10.19`, `requests>=2.34.2`, `setuptools>=84.0.0`, `gunicorn>=26.2.0`) and base image dependencies to remediate published CVEs.
+## What's New in v1.3.0?
+- **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)**: Shared AOS 8 handler using the official REST API (`:4343`, `UIDARUBA` + `X-CSRF-Token`) and native SCP staging (SFTP fallback) with PEM/PFX support, certificate rotation, isolated `write_memory` commits, and expired-certificate cleanup.
+- **Aruba CX Switches (`aruba_cx`)**: Native AOS-CX REST API (`v10.xx`) integration with auto version discovery, Trust Anchor profile management, non-destructive `certificate_association` updates, reload-resilient `startup-config` saves, and SSH fallback.
+- **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)**: Interactive SSH PEM import paired with REST `cli_batch` commit support across `auto`, `signed_csr`, and `ta_only` deployment modes.
+- **Web UI & Alias Resolution**: Added dedicated Aruba guides/forms with secret masking and smart MM/MD `config_path` auto-switching, plus alias-aware handler resolution across renewals and cleanups.
+- **Includes all v1.2.1 security & reliability upgrades**: Dual-Envelope Cryptography (`MVK`), background watchdog scheduler under Gunicorn, Portainer distroless hardening, and updated PyPI dependencies (`cryptography>=50.0.2`, `urllib3>=2.8.0`, `certifi>=2026.10.19`, `requests>=2.34.2`, `gunicorn>=26.2.0`).
 
 ---
 

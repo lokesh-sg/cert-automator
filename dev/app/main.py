@@ -10,6 +10,9 @@ from .syncthing_handler import SyncthingHandler
 from .wazuh_handler import WazuhHandler
 from .heimdall_handler import HeimdallHandler
 from .clearpass_handler import ArubaClearPassHandler
+from .aruba_aos8_handler import ArubaMobilityMasterHandler, ArubaControllerHandler
+from .aruba_cx_handler import ArubaCXHandler
+from .aruba_aoss_handler import ArubaAOSSHandler
 
 # Configure logging
 logging.basicConfig(
@@ -30,6 +33,10 @@ HANDLERS = {
     'wazuh': WazuhHandler,
     'heimdall': HeimdallHandler,
     'clearpass': ArubaClearPassHandler,
+    'aruba_mm': ArubaMobilityMasterHandler,
+    'aruba_md': ArubaControllerHandler,
+    'aruba_cx': ArubaCXHandler,
+    'aruba_aoss': ArubaAOSSHandler,
     # 'portainer': PortainerHandler # Not implemented fully yet
 }
 

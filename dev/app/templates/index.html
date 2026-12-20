@@ -1170,8 +1170,12 @@
                 option.value = alias;
                 option.textContent = alias === base ? `${alias.charAt(0).toUpperCase() + alias.slice(1)}` : `${alias} (${base})`;
 
-                // Specific labels for known types if unmodified?
+                // Specific labels for known types if unmodified
                 if (alias === 'linux' && alias === base) option.textContent = "Generic Linux (SSH)";
+                else if (alias === 'aruba_mm' && alias === base) option.textContent = "Aruba Mobility Master / Conductor (AOS 8)";
+                else if (alias === 'aruba_md' && alias === base) option.textContent = "Aruba Controller / Gateway (AOS 8)";
+                else if (alias === 'aruba_cx' && alias === base) option.textContent = "Aruba CX Switch (AOS-CX)";
+                else if (alias === 'aruba_aoss' && alias === base) option.textContent = "Aruba ProCurve / AOS-S Switch";
 
                 if (selectedAlias === alias) option.selected = true;
                 select.appendChild(option);
@@ -1541,6 +1545,237 @@
                     </div>
                 </div>
 
+                <!-- Aruba AOS 8 (MM / MD) Guide -->
+                <div id="section-aruba-aos8-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ ArubaOS 8 Setup (Mobility Master / Conductor &amp; Controller / Gateway)</div>
+                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                        <li>Enable SCP on the device: <code>configure terminal</code> &rarr; <code>service scp</code> &rarr; <code>write memory</code>.</li>
+                        <li>Ensure REST API HTTPS port <strong>4343</strong> is reachable from CertAutomator.</li>
+                        <li>Use config path <code>/mm/mynode</code> for Mobility Master / Conductor, or <code>/md</code> (e.g. <code>/md/mygroup</code>) for Managed Devices / Controllers.</li>
+                    </ol>
+                </div>
+
+                <!-- Aruba AOS 8 (MM / MD) Configuration -->
+                <div id="section-aruba-aos8-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
+                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">ArubaOS 8 Configuration</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
+                            <input type="text" id="aruba-aos8-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
+                            <input type="password" id="aruba-aos8-pass" value="${service ? service.password || '' : ''}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">API Port</label>
+                            <input type="number" id="aruba-aos8-port" value="${service && service.port ? service.port : 4343}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH / SCP Port</label>
+                            <input type="number" id="aruba-aos8-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Config Path</label>
+                            <input type="text" id="aruba-aos8-config-path" value="${service && service.config_path ? service.config_path : ((serviceTypesMap[type] || type) === 'aruba_md' ? '/md' : '/mm/mynode')}" placeholder="/mm/mynode or /md">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name Prefix</label>
+                            <input type="text" id="aruba-aos8-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Format</label>
+                            <select id="aruba-aos8-format">
+                                <option value="pem" ${!service || !service.cert_format || service.cert_format === 'pem' ? 'selected' : ''}>PEM (Fullchain + Key)</option>
+                                <option value="pfx" ${service && service.cert_format === 'pfx' ? 'selected' : ''}>PFX / PKCS#12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">PFX Password (Optional)</label>
+                            <input type="password" id="aruba-aos8-pfx-pass" value="${service ? service.pfx_password || '' : ''}" placeholder="Auto-generated ASCII if empty">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Usage</label>
+                            <select id="aruba-aos8-usage">
+                                <option value="switch-cert" ${!service || !service.cert_usage || service.cert_usage === 'switch-cert' ? 'selected' : ''}>WebUI (switch-cert)</option>
+                                <option value="cp-cert" ${service && service.cert_usage === 'cp-cert' ? 'selected' : ''}>Captive Portal (cp-cert)</option>
+                                <option value="both" ${service && service.cert_usage === 'both' ? 'selected' : ''}>Both (WebUI + Captive Portal)</option>
+                                <option value="import-only" ${service && service.cert_usage === 'import-only' ? 'selected' : ''}>Import Only</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Enable Password (Optional)</label>
+                            <input type="password" id="aruba-aos8-enable-pass" value="${service ? service.enable_password || '' : ''}" placeholder="For SSH CLI fallback">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-aos8-rotate" ${!service || service.rotate_cert_name !== false ? 'checked' : ''} style="width:auto;">
+                            Rotate certificate name on renewal (recommended)
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-aos8-upload-ca" ${service && service.upload_ca_chain === true ? 'checked' : ''} style="width:auto;">
+                            Also import CA chain as TrustedCA
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Aruba CX (AOS-CX) Guide -->
+                <div id="section-aruba-cx-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ Aruba CX (AOS-CX) Setup</div>
+                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                        <li>Enable read-write REST API: <code>https-server rest access-mode read-write</code></li>
+                        <li>Enable HTTPS server on your management VRF: <code>https-server vrf mgmt</code> (or <code>default</code>).</li>
+                        <li>Certificate and TA profile names are limited to <strong>32 characters</strong> on AOS-CX.</li>
+                    </ol>
+                </div>
+
+                <!-- Aruba CX (AOS-CX) Configuration -->
+                <div id="section-aruba-cx-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
+                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">Aruba CX (AOS-CX) Configuration</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
+                            <input type="text" id="aruba-cx-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
+                            <input type="password" id="aruba-cx-pass" value="${service ? service.password || '' : ''}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">HTTPS Port</label>
+                            <input type="number" id="aruba-cx-port" value="${service && service.port ? service.port : 443}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">REST API Version</label>
+                            <select id="aruba-cx-api-ver">
+                                ${['auto', 'v10.15', 'v10.14', 'v10.13', 'v10.12', 'v10.11', 'v10.10', 'v10.09', 'v10.08', 'v10.04'].map(v =>
+                                    `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name (max 32 chars)</label>
+                            <input type="text" id="aruba-cx-cert-name" maxlength="32" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">TA Profile Name (max 32 chars)</label>
+                            <input type="text" id="aruba-cx-ta-profile" maxlength="32" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Applications (comma-separated)</label>
+                        <input type="text" id="aruba-cx-apps" list="aruba-cx-apps-list" value="${service ? (Array.isArray(service.applications) ? service.applications.join(', ') : (service.applications || 'https-server')) : 'https-server'}" placeholder="https-server">
+                        <datalist id="aruba-cx-apps-list">
+                            <option value="https-server"></option>
+                            <option value="captive-portal"></option>
+                            <option value="radsec-client"></option>
+                            <option value="syslog-client"></option>
+                            <option value="est-client"></option>
+                            <option value="dot1x-supplicant"></option>
+                        </datalist>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-cx-upload-ta" ${!service || service.upload_ta_profile !== false ? 'checked' : ''} style="width:auto;">
+                            Upload CA chain as TA Profile
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-cx-save-config" ${!service || service.save_config !== false ? 'checked' : ''} style="width:auto;">
+                            Save startup-config
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-cx-ssh-fallback" ${!service || service.ssh_fallback !== false ? 'checked' : ''} style="width:auto;">
+                            Enable SSH CLI fallback
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Aruba ProCurve / AOS-S Guide -->
+                <div id="section-aruba-aoss-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ Aruba ProCurve / AOS-S Setup</div>
+                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                        <li>Enable HTTPS &amp; REST API: <code>web-management ssl</code> and <code>rest-interface</code>.</li>
+                        <li>AOS-S has no native REST cert-upload endpoint; CertAutomator imports PEMs via interactive SSH and commits with REST <code>cli_batch</code>.</li>
+                        <li><strong>Limitation:</strong> Classic ProCurve/AOS-S firmware may block external private keys (requiring on-switch <code>crypto pki create-csr</code>). Choose <code>signed_csr</code> or <code>ta_only</code> mode if your switch rejects full PEM imports.</li>
+                    </ol>
+                </div>
+
+                <!-- Aruba ProCurve / AOS-S Configuration -->
+                <div id="section-aruba-aoss-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
+                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">Aruba ProCurve / AOS-S Configuration</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
+                            <input type="text" id="aruba-aoss-user" value="${service ? (service.username || service.user || 'manager') : 'manager'}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
+                            <input type="password" id="aruba-aoss-pass" value="${service ? service.password || '' : ''}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Enable Password (Opt.)</label>
+                            <input type="password" id="aruba-aoss-enable-pass" value="${service ? service.enable_password || '' : ''}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">HTTPS / REST Port</label>
+                            <input type="number" id="aruba-aoss-port" value="${service && service.port ? service.port : 443}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Port</label>
+                            <input type="number" id="aruba-aoss-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">REST API Version</label>
+                            <select id="aruba-aoss-api-ver">
+                                ${['auto', 'v8', 'v7', 'v6', 'v4', 'v3', 'v1'].map(v =>
+                                    `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Deployment Mode</label>
+                            <select id="aruba-aoss-mode">
+                                <option value="auto" ${!service || !service.deployment_mode || service.deployment_mode === 'auto' ? 'selected' : ''}>Full PEM Import + Bind (auto)</option>
+                                <option value="signed_csr" ${service && service.deployment_mode === 'signed_csr' ? 'selected' : ''}>Install Signed Cert for Existing CSR</option>
+                                <option value="ta_only" ${service && service.deployment_mode === 'ta_only' ? 'selected' : ''}>Trust Anchor CA Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name</label>
+                            <input type="text" id="aruba-aoss-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">TA Profile Name</label>
+                            <input type="text" id="aruba-aoss-ta-profile" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="aruba-aoss-use-rest" ${!service || service.use_rest_api !== false ? 'checked' : ''} style="width:auto;">
+                            Use AOS-S REST API (cli_batch) to bind &amp; save config
+                        </label>
+                    </div>
+                </div>
+
                 <!-- API Credentials Section -->
                 <div id="section-api-creds" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
                      <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">API Credentials</div>
@@ -1720,14 +1955,72 @@
                     const s = document.getElementById('conf-api-secret'); if (s) payload.api_secret = s.value;
                 }
 
+                const baseType = serviceTypesMap[type] || type;
+
                 // ClearPass
-                if (type === 'clearpass') {
+                if (baseType === 'clearpass') {
                     const cid = document.getElementById('cp-client-id'); if (cid) payload.client_id = cid.value;
                     const csec = document.getElementById('cp-client-secret'); if (csec) payload.client_secret = csec.value;
                     const cppp = document.getElementById('cp-pfx-pass'); if (cppp) payload.pfx_password = cppp.value;
                     const cpcbh = document.getElementById('cp-cb-host'); if (cpcbh) payload.callback_host = cpcbh.value;
                     const cpusg = document.getElementById('cp-usage'); if (cpusg) payload.cert_usage = cpusg.value;
                     const cpan = document.getElementById('cp-additional-nodes'); if (cpan) payload.additional_nodes = cpan.value;
+                }
+
+                // Aruba AOS 8 (MM / MD)
+                if (['aruba_mm', 'aruba_md'].includes(baseType)) {
+                    const u = document.getElementById('aruba-aos8-user'); if (u) payload.username = u.value.trim();
+                    const p = document.getElementById('aruba-aos8-pass'); if (p) payload.password = p.value;
+                    const pt = document.getElementById('aruba-aos8-port'); if (pt && pt.value) payload.port = parseInt(pt.value, 10) || 4343;
+                    const sp = document.getElementById('aruba-aos8-ssh-port'); if (sp && sp.value) payload.ssh_port = parseInt(sp.value, 10) || 22;
+                    const cp = document.getElementById('aruba-aos8-config-path'); if (cp) payload.config_path = cp.value.trim();
+                    const cn = document.getElementById('aruba-aos8-cert-name'); if (cn) payload.cert_name = cn.value.trim();
+                    const fmt = document.getElementById('aruba-aos8-format'); if (fmt) payload.cert_format = fmt.value;
+                    const pfx = document.getElementById('aruba-aos8-pfx-pass');
+                    if (pfx) {
+                        if (pfx.value) payload.pfx_password = pfx.value;
+                        else delete payload.pfx_password;
+                    }
+                    const usg = document.getElementById('aruba-aos8-usage'); if (usg) payload.cert_usage = usg.value;
+                    const ep = document.getElementById('aruba-aos8-enable-pass');
+                    if (ep) {
+                        if (ep.value) payload.enable_password = ep.value;
+                        else delete payload.enable_password;
+                    }
+                    const rot = document.getElementById('aruba-aos8-rotate'); if (rot) payload.rotate_cert_name = rot.checked;
+                    const ca = document.getElementById('aruba-aos8-upload-ca'); if (ca) payload.upload_ca_chain = ca.checked;
+                }
+
+                // Aruba CX (AOS-CX)
+                if (baseType === 'aruba_cx') {
+                    const u = document.getElementById('aruba-cx-user'); if (u) payload.username = u.value.trim();
+                    const p = document.getElementById('aruba-cx-pass'); if (p) payload.password = p.value;
+                    const pt = document.getElementById('aruba-cx-port'); if (pt && pt.value) payload.port = parseInt(pt.value, 10) || 443;
+                    const av = document.getElementById('aruba-cx-api-ver'); if (av) payload.api_version = av.value;
+                    const cn = document.getElementById('aruba-cx-cert-name'); if (cn) payload.cert_name = cn.value.trim();
+                    const ta = document.getElementById('aruba-cx-ta-profile'); if (ta) payload.ta_profile_name = ta.value.trim();
+                    const apps = document.getElementById('aruba-cx-apps'); if (apps) payload.applications = apps.value.trim();
+                    const uta = document.getElementById('aruba-cx-upload-ta'); if (uta) payload.upload_ta_profile = uta.checked;
+                    const sc = document.getElementById('aruba-cx-save-config'); if (sc) payload.save_config = sc.checked;
+                    const sf = document.getElementById('aruba-cx-ssh-fallback'); if (sf) payload.ssh_fallback = sf.checked;
+                }
+
+                // Aruba ProCurve / AOS-S
+                if (baseType === 'aruba_aoss') {
+                    const u = document.getElementById('aruba-aoss-user'); if (u) payload.username = u.value.trim();
+                    const p = document.getElementById('aruba-aoss-pass'); if (p) payload.password = p.value;
+                    const ep = document.getElementById('aruba-aoss-enable-pass');
+                    if (ep) {
+                        if (ep.value) payload.enable_password = ep.value;
+                        else delete payload.enable_password;
+                    }
+                    const pt = document.getElementById('aruba-aoss-port'); if (pt && pt.value) payload.port = parseInt(pt.value, 10) || 443;
+                    const sp = document.getElementById('aruba-aoss-ssh-port'); if (sp && sp.value) payload.ssh_port = parseInt(sp.value, 10) || 22;
+                    const av = document.getElementById('aruba-aoss-api-ver'); if (av) payload.api_version = av.value;
+                    const md = document.getElementById('aruba-aoss-mode'); if (md) payload.deployment_mode = md.value;
+                    const cn = document.getElementById('aruba-aoss-cert-name'); if (cn) payload.cert_name = cn.value.trim();
+                    const ta = document.getElementById('aruba-aoss-ta-profile'); if (ta) payload.ta_profile_name = ta.value.trim();
+                    const ur = document.getElementById('aruba-aoss-use-rest'); if (ur) payload.use_rest_api = ur.checked;
                 }
 
                 if (service) payload.original_name = service.name;
@@ -1911,6 +2204,25 @@
                 if (cpGuide) cpGuide.style.display = (type === 'clearpass') ? 'block' : 'none';
                 if (cpConfig) cpConfig.style.display = (type === 'clearpass') ? 'block' : 'none';
 
+                // Aruba AOS 8 (MM / MD) Visibility
+                const aos8Guide = document.getElementById('section-aruba-aos8-guide');
+                const aos8Config = document.getElementById('section-aruba-aos8-config');
+                const isAos8 = ['aruba_mm', 'aruba_md'].includes(type);
+                if (aos8Guide) aos8Guide.style.display = isAos8 ? 'block' : 'none';
+                if (aos8Config) aos8Config.style.display = isAos8 ? 'block' : 'none';
+
+                // Aruba CX Visibility
+                const cxGuide = document.getElementById('section-aruba-cx-guide');
+                const cxConfig = document.getElementById('section-aruba-cx-config');
+                if (cxGuide) cxGuide.style.display = (type === 'aruba_cx') ? 'block' : 'none';
+                if (cxConfig) cxConfig.style.display = (type === 'aruba_cx') ? 'block' : 'none';
+
+                // Aruba ProCurve / AOS-S Visibility
+                const aossGuide = document.getElementById('section-aruba-aoss-guide');
+                const aossConfig = document.getElementById('section-aruba-aoss-config');
+                if (aossGuide) aossGuide.style.display = (type === 'aruba_aoss') ? 'block' : 'none';
+                if (aossConfig) aossConfig.style.display = (type === 'aruba_aoss') ? 'block' : 'none';
+
                 // API Creds Section
                 const apiSec = document.getElementById('section-api-creds');
                 if (apiSec) {
@@ -1993,6 +2305,62 @@
                     if (document.getElementById('conf-api-secret')) current.api_secret = "********"; // MASKED
                 }
 
+                // Aruba AOS 8 (MM / MD)
+                if (['aruba_mm', 'aruba_md'].includes(type)) {
+                    const u = document.getElementById('aruba-aos8-user'); if (u) current.username = u.value;
+                    const p = document.getElementById('aruba-aos8-pass'); if (p && p.value) current.password = "********";
+                    const pt = document.getElementById('aruba-aos8-port'); if (pt && pt.value) current.port = parseInt(pt.value, 10) || 4343;
+                    const sp = document.getElementById('aruba-aos8-ssh-port'); if (sp && sp.value) current.ssh_port = parseInt(sp.value, 10) || 22;
+                    const cp = document.getElementById('aruba-aos8-config-path'); if (cp) current.config_path = cp.value;
+                    const cn = document.getElementById('aruba-aos8-cert-name'); if (cn) current.cert_name = cn.value;
+                    const fmt = document.getElementById('aruba-aos8-format'); if (fmt) current.cert_format = fmt.value;
+                    const pfx = document.getElementById('aruba-aos8-pfx-pass');
+                    if (pfx) {
+                        if (pfx.value) current.pfx_password = "********";
+                        else delete current.pfx_password;
+                    }
+                    const usg = document.getElementById('aruba-aos8-usage'); if (usg) current.cert_usage = usg.value;
+                    const ep = document.getElementById('aruba-aos8-enable-pass');
+                    if (ep) {
+                        if (ep.value) current.enable_password = "********";
+                        else delete current.enable_password;
+                    }
+                    const rot = document.getElementById('aruba-aos8-rotate'); if (rot) current.rotate_cert_name = rot.checked;
+                    const ca = document.getElementById('aruba-aos8-upload-ca'); if (ca) current.upload_ca_chain = ca.checked;
+                }
+
+                // Aruba CX (AOS-CX)
+                if (type === 'aruba_cx') {
+                    const u = document.getElementById('aruba-cx-user'); if (u) current.username = u.value;
+                    const p = document.getElementById('aruba-cx-pass'); if (p && p.value) current.password = "********";
+                    const pt = document.getElementById('aruba-cx-port'); if (pt && pt.value) current.port = parseInt(pt.value, 10) || 443;
+                    const av = document.getElementById('aruba-cx-api-ver'); if (av) current.api_version = av.value;
+                    const cn = document.getElementById('aruba-cx-cert-name'); if (cn) current.cert_name = cn.value;
+                    const ta = document.getElementById('aruba-cx-ta-profile'); if (ta) current.ta_profile_name = ta.value;
+                    const apps = document.getElementById('aruba-cx-apps'); if (apps) current.applications = apps.value;
+                    const uta = document.getElementById('aruba-cx-upload-ta'); if (uta) current.upload_ta_profile = uta.checked;
+                    const sc = document.getElementById('aruba-cx-save-config'); if (sc) current.save_config = sc.checked;
+                    const sf = document.getElementById('aruba-cx-ssh-fallback'); if (sf) current.ssh_fallback = sf.checked;
+                }
+
+                // Aruba ProCurve / AOS-S
+                if (type === 'aruba_aoss') {
+                    const u = document.getElementById('aruba-aoss-user'); if (u) current.username = u.value;
+                    const p = document.getElementById('aruba-aoss-pass'); if (p && p.value) current.password = "********";
+                    const ep = document.getElementById('aruba-aoss-enable-pass');
+                    if (ep) {
+                        if (ep.value) current.enable_password = "********";
+                        else delete current.enable_password;
+                    }
+                    const pt = document.getElementById('aruba-aoss-port'); if (pt && pt.value) current.port = parseInt(pt.value, 10) || 443;
+                    const sp = document.getElementById('aruba-aoss-ssh-port'); if (sp && sp.value) current.ssh_port = parseInt(sp.value, 10) || 22;
+                    const av = document.getElementById('aruba-aoss-api-ver'); if (av) current.api_version = av.value;
+                    const md = document.getElementById('aruba-aoss-mode'); if (md) current.deployment_mode = md.value;
+                    const cn = document.getElementById('aruba-aoss-cert-name'); if (cn) current.cert_name = cn.value;
+                    const ta = document.getElementById('aruba-aoss-ta-profile'); if (ta) current.ta_profile_name = ta.value;
+                    const ur = document.getElementById('aruba-aoss-use-rest'); if (ur) current.use_rest_api = ur.checked;
+                }
+
                 document.getElementById('svc-extra').value = JSON.stringify(current, null, 2);
                 updateVisibility(alias);
             };
@@ -2041,6 +2409,16 @@
                     }
                 }
 
+                // Auto-switch Aruba AOS 8 config_path default between MM (/mm/mynode) and MD (/md)
+                const aos8Path = document.getElementById('aruba-aos8-config-path');
+                if (aos8Path) {
+                    if (type === 'aruba_mm' && (aos8Path.value === '' || aos8Path.value === '/md')) {
+                        aos8Path.value = '/mm/mynode';
+                    } else if (type === 'aruba_md' && (aos8Path.value === '' || aos8Path.value === '/mm/mynode')) {
+                        aos8Path.value = '/md';
+                    }
+                }
+
                 updateJson();
             };
 
@@ -2068,6 +2446,27 @@
             ['cp-client-id', 'cp-client-secret', 'cp-pfx-pass', 'cp-cb-host', 'cp-usage', 'cp-additional-nodes'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.oninput = updateJson;
+            });
+
+            // Aruba AOS 8, CX, and ProCurve / AOS-S Inputs
+            [
+                'aruba-aos8-user', 'aruba-aos8-pass', 'aruba-aos8-port', 'aruba-aos8-ssh-port',
+                'aruba-aos8-config-path', 'aruba-aos8-cert-name', 'aruba-aos8-format',
+                'aruba-aos8-pfx-pass', 'aruba-aos8-usage', 'aruba-aos8-enable-pass',
+                'aruba-aos8-rotate', 'aruba-aos8-upload-ca',
+                'aruba-cx-user', 'aruba-cx-pass', 'aruba-cx-port', 'aruba-cx-api-ver',
+                'aruba-cx-cert-name', 'aruba-cx-ta-profile', 'aruba-cx-apps',
+                'aruba-cx-upload-ta', 'aruba-cx-save-config', 'aruba-cx-ssh-fallback',
+                'aruba-aoss-user', 'aruba-aoss-pass', 'aruba-aoss-enable-pass',
+                'aruba-aoss-port', 'aruba-aoss-ssh-port', 'aruba-aoss-api-ver',
+                'aruba-aoss-mode', 'aruba-aoss-cert-name', 'aruba-aoss-ta-profile',
+                'aruba-aoss-use-rest'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.oninput = updateJson;
+                    el.onchange = updateJson;
+                }
             });
 
             // Cert Pack Input

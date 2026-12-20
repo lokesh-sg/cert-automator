@@ -1,4 +1,32 @@
-## [v1.2.1] - 2026-10-18 (Latest)
+## [v1.3.0] - 2026-12-20 (Latest)
+
+### Added (Aruba Networking Integrations)
+- **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)** (`dev/app/aruba_aos8_handler.py`):
+    - Shared ArubaOS 8 handler using the official REST API on port `4343` (`/v1/api/login`, `UIDARUBA`, optional `X-CSRF-Token`) paired with native SCP sink staging to device flash (with SFTP fallback).
+    - Supports both combined PEM and OpenSSL-generated PFX/PKCS#12 bundles (with `-legacy` fallback and auto-generated ASCII passphrases), optional `TrustedCA` chain import, automatic certificate name rotation, and isolated `write_memory` commits.
+    - Imports `ServerCert` via `/v1/configuration/object/crypto_local_pki_cert` (fallback: `crypto_local_pki`, then SSH `crypto pki-import`) and binds to `web_server` (`switch-cert`, `cp-cert`, `both`, or `import-only`; fallback: `httpd_wrap_prof`).
+    - Implements `check_remote_expiry()` (default port `4343`) and `cleanup_expired()` (parses `show crypto-local pki ServerCert` and removes only expired, unused matching certificates).
+- **Aruba CX Switches (`aruba_cx`)** (`dev/app/aruba_cx_handler.py`):
+    - Native AOS-CX REST API (`v10.xx`) integration with `auto` version discovery via `/rest/` (probing `v10.15`–`v10.04`).
+    - Enforces 32-character name limits, upserts Trust Anchor profiles (`/system/pki_ta_profiles`), and uploads leaf certificates + private keys via `/system/pki_x509_certificates` (fallback: `/certificates`, HTTP `409` update/rotation handling, and optional SSH CLI fallback).
+    - Preserves existing `certificate_association` mappings when binding applications (`https-server`, `captive-portal`, `radsec-client`, `syslog-client`, `est-client`, `dot1x-supplicant`), handles HTTPS daemon reload disconnects gracefully, and persists `running-config` → `startup-config` via `/fullconfigs/startup-config`.
+- **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)** (`dev/app/aruba_aoss_handler.py`):
+    - Hybrid interactive SSH + official AOS-S REST API (`/rest/vX/login-sessions`, base64 `/cli_batch` with `/cli` fallback) handler.
+    - Handles login banners (`Press any key to continue`), `enable` elevation, `no page`, and `Ctrl-D` PEM streaming.
+    - Supports `auto` (full PEM import + bind with clear reporting of classic ProCurve CSR/local-keypair restrictions), `signed_csr` (`crypto pki install-signed-certificate`), and `ta_only` (Trust Anchor CA rotation).
+- **Web UI Integration** (`dev/app/templates/index.html`):
+    - Added friendly dropdown labels, setup guides, and dynamic configuration panels for **ArubaOS 8 (MM/MD)**, **Aruba CX (AOS-CX)**, and **Aruba ProCurve / AOS-S**.
+    - Added smart `config_path` auto-switching between `/mm/mynode` and `/md`, live JSON preview with secret masking (`"********"`), and unmasked saving via resolved `baseType`.
+- **Documentation**:
+    - Added `documentation/aruba_networking_guide.md` and updated `architecture.md`, `technical_specs.md`, `README.md`, and `documentation/deployment/README_DOCKERHUB.md`.
+
+### Fixed
+- **Custom Service-Type Alias Resolution**: Updated `CertManager.renew_service()` and `CertManager.cleanup_service()` to resolve handlers via `self.get_handler(target)` so custom aliases referencing built-in handlers work seamlessly.
+- **CLI Batch Mode Parity**: Registered `aruba_mm`, `aruba_md`, `aruba_cx`, and `aruba_aoss` in `dev/app/main.py` alongside `cert_manager.py` and `config_manager.py`.
+
+---
+
+## [v1.2.1] - 2026-10-18
 
 ### Fixed (Background Scheduler, Portainer & SSH Sudo Hardening)
 - **Background Watchdog & Startup Scheduler Activation**:

@@ -1,4 +1,4 @@
-# CertAutomator - v1.2.1
+# CertAutomator - v1.3.0
 > Enterprise-grade Certificate Management Solution
 
 **The Centralized Vault for Automated SSL Certificate Management.**
@@ -29,7 +29,7 @@
 CertAutomator speaks the native API languages of your favorite services:
 - **Virtualization**: Proxmox VE
 - **Storage**: TrueNAS (SCALE & CORE), OpenMediaVault (OMV)
-- **Network**: OPNsense, Aruba ClearPass
+- **Network**: OPNsense, Aruba ClearPass, Aruba Mobility Master / Conductor (AOS 8), Aruba Controller / Gateway (AOS 8), Aruba CX Switches (AOS-CX), Aruba ProCurve / AOS-S Switches
 - **Containers**: Portainer
 - **Generic**: SSH/SCP support for Syncthing, Wazuh, Heimdall, and Linux servers.
 
@@ -94,14 +94,12 @@ For a full list of all supported environment variables, including unattended aut
 
 ---
 
-## What's New in v1.2.1?
-- **Background Watchdog & Startup Scheduler**: Activates automatic background health checks and 12:30 AM nightly pulls and renewals under Gunicorn WSGI.
-- **Portainer & Distroless Hardening**: Resolves `ls` command missing errors by inspecting host bind mounts directly and uses stable container names for restarts with self-healing recovery.
-- **SSH Sudo Refinement**: Directly supplies sudo passwords via `sudo -S` when required, eliminating noisy false error logs.
-- **In-App Emergency Recovery Key Generator**: Authenticated users can generate or rotate their 32-character Emergency Recovery Key directly from Settings.
-- **Dual-Envelope Cryptography (Zero-Loss Recovery)**: Master Vault Key (`MVK`) architecture with independent password and recovery envelopes.
-- **Production Hardened**: Python 3.13-slim-bookworm base image with latest security updates (`cryptography>=50.0.2`, `urllib3>=2.8.0`, `setuptools>=84.0.0`, `certifi>=2026.10.19`).
-- See [CHANGELOG.md](documentation/changelog.md) for full version history.
+## What's New in v1.3.0?
+- **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)**: Shared AOS 8 handler combining the official REST API (`:4343`, `UIDARUBA` + `X-CSRF-Token`) with native SCP staging (SFTP fallback), PEM/PFX support, certificate rotation, isolated `write_memory` commits, and expired-certificate cleanup.
+- **Aruba CX Switches (`aruba_cx`)**: Official AOS-CX REST API (`v10.xx`) integration with auto version discovery, 32-character name enforcement, Trust Anchor profile upserts, non-destructive `certificate_association` merging, reload-resilient `startup-config` saves, and optional SSH CLI fallback.
+- **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)**: Interactive SSH PEM import combined with official AOS-S REST API (`cli_batch`) commit support across `auto`, `signed_csr`, and `ta_only` modes (with clear handling for classic ProCurve local-keypair CSR constraints).
+- **Alias Resolution & UI Improvements**: Added dedicated Aruba configuration panels, guides, secret masking, smart MM/MD `config_path` switching, and alias-aware handler resolution in `renew_service()` / `cleanup_service()`.
+- **Setup Guide**: See **[Aruba Networking Guide](documentation/aruba_networking_guide.md)** and **[CHANGELOG.md](documentation/changelog.md)** for full details.
 
 ---
 
