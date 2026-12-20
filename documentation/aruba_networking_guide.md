@@ -1,6 +1,6 @@
 # Aruba Networking Certificate Automation Guide
 
-This guide describes how to configure **CertAutomator** (`v1.3.0+`) to automate SSL/TLS certificate renewals for:
+This guide describes how to configure **CertAutomator** (`v1.2.2+`) to automate SSL/TLS certificate renewals for:
 
 - **Aruba Mobility Master / Mobility Conductor (AOS 8)** — type `aruba_mm`
 - **Aruba Controller / Gateway / Managed Device (AOS 8)** — type `aruba_md`

@@ -1,11 +1,11 @@
 # System Architecture - CertAutomator
 
-**Version**: 1.3.0
+**Version**: 1.2.2
 **Date**: 2026-12-20
 **Author**: Systems Architecture Team
 
 ## 1. High-Level Design
-CertAutomator 1.3.0 implements a modular **Source-Storage-Sink** architecture with **Dual-Envelope Cryptography** to handle the full lifecycle of SSL/TLS certificates across homelab and enterprise Aruba networking infrastructure.
+CertAutomator 1.2.2 implements a modular **Source-Storage-Sink** architecture with **Dual-Envelope Cryptography** to handle the full lifecycle of SSL/TLS certificates across homelab and enterprise Aruba networking infrastructure.
 
 ```mermaid
 graph TD
@@ -78,7 +78,7 @@ All four Aruba handlers extend `CertificateHandler` and are resolved dynamically
     - `websocket-client>=1.9.2` (TrueNAS SCALE JSON-RPC)
     - `acme>=5.8.0` (Python ACME v2 Protocol)
 
-## 5. Core Logic Flow (v1.3.0)
+## 5. Core Logic Flow (v1.2.2)
 1. **Authentication**: User provides password or recovery key to unlock `MVK`.
 2. **Legacy Auto-Migration**: Legacy single-password vaults are automatically migrated to Dual-Envelope mode on first login.
 3. **Collection**: Sources (ACME, NPM) check for updated certificates upstream.

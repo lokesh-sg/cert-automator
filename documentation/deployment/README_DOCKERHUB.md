@@ -31,7 +31,7 @@ CertAutomator speaks the language of your favorite local and enterprise services
 
 ---
 
-## What's New in v1.3.0?
+## What's New in v1.2.2?
 - **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)**: Shared AOS 8 handler using the official REST API (`:4343`, `UIDARUBA` + `X-CSRF-Token`) and native SCP staging (SFTP fallback) with PEM/PFX support, certificate rotation, isolated `write_memory` commits, and expired-certificate cleanup.
 - **Aruba CX Switches (`aruba_cx`)**: Native AOS-CX REST API (`v10.xx`) integration with auto version discovery, Trust Anchor profile management, non-destructive `certificate_association` updates, reload-resilient `startup-config` saves, and SSH fallback.
 - **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)**: Interactive SSH PEM import paired with REST `cli_batch` commit support across `auto`, `signed_csr`, and `ta_only` deployment modes.

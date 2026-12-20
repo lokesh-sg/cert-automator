@@ -1,4 +1,4 @@
-## [v1.3.0] - 2026-12-20 (Latest)
+## [v1.2.2] - 2026-12-20 (Latest)
 
 ### Added (Aruba Networking Integrations)
 - **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)** (`dev/app/aruba_aos8_handler.py`):

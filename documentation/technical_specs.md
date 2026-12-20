@@ -1,6 +1,6 @@
 # Technical Specifications - CertAutomator
 
-**Version**: v1.3.0.20261220.01
+**Version**: v1.2.2.20261220.01
 **Date**: 2026-12-20
 **Author**: Lokesh G
 
@@ -17,9 +17,9 @@
 │   │   ├── main.py          # CLI Batch Runner
 │   │   ├── acme_source.py   # Native ACME Client (v1.2.0)
 │   │   ├── npm_source.py    # NPM Pull Integration (v1.2.0)
-│   │   ├── aruba_aos8_handler.py  # Aruba MM / Conductor & Controller / Gateway (v1.3.0)
-│   │   ├── aruba_cx_handler.py    # Aruba CX Switches / AOS-CX (v1.3.0)
-│   │   ├── aruba_aoss_handler.py  # Aruba ProCurve / AOS-S Switches (v1.3.0)
+│   │   ├── aruba_aos8_handler.py  # Aruba MM / Conductor & Controller / Gateway (v1.2.2)
+│   │   ├── aruba_cx_handler.py    # Aruba CX Switches / AOS-CX (v1.2.2)
+│   │   ├── aruba_aoss_handler.py  # Aruba ProCurve / AOS-S Switches (v1.2.2)
 │   │   └── *_handler.py     # Other Service Adapters (Proxmox, TrueNAS, ClearPass, etc.)
 │   ├── config.yaml          # Encrypted Service & Source Configuration
 │   ├── Dockerfile           # Python 3.13-slim Base
@@ -31,7 +31,7 @@
 └── run_dev.sh               # Local Development Launcher
 ```
 
-## 2. Certificate Lifecycle Architecture (v1.3.0)
+## 2. Certificate Lifecycle Architecture (v1.2.2)
 CertAutomator implements a **Source-Storage-Sink** architecture with alias-aware handler resolution (`CertManager.get_handler()`).
 
 ### 2.1 Sources (Inbound)
@@ -87,6 +87,6 @@ CertAutomator implements a **Source-Storage-Sink** architecture with alias-aware
 ```bash
 python3 build_scripts/build.py
 docker buildx build --builder cert-builder --platform linux/amd64,linux/arm64 \
-  -t lokeshsg/cert-automator:v1.3.0 -t lokeshsg/cert-automator:latest \
+  -t lokeshsg/cert-automator:v1.2.2 -t lokeshsg/cert-automator:latest \
   -f dev/Dockerfile dev/ --push
 ```
