@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import tempfile
 import time
 from .config_manager import ConfigManager
@@ -96,15 +97,31 @@ class CertManager:
             
         return handler_class(service_data)
 
+    def _resolve_safe_pack_dir(self, cert_pack_name=None) -> str:
+        """
+        Resolves a certificate pack directory strictly within self.cert_dir,
+        blocking path traversal, invalid characters, and symlink escapes.
+        """
+        root_dir = os.path.realpath(self.cert_dir)
+        if not cert_pack_name or cert_pack_name == 'default':
+            return root_dir
+
+        pack_str = str(cert_pack_name)
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', pack_str):
+            raise ValueError("Invalid certificate pack name")
+
+        candidate = os.path.realpath(os.path.join(root_dir, pack_str))
+        if os.path.commonpath([root_dir, candidate]) != root_dir or candidate == root_dir:
+            raise ValueError("Invalid certificate pack path")
+
+        return candidate
+
     def get_cert_paths(self, cert_pack_name=None):
         """
         Returns (cert_path, key_path) for the specified pack.
         If cert_pack_name is None, 'default', or empty, uses the root cert_dir (legacy mode).
         """
-        if not cert_pack_name or cert_pack_name == 'default':
-            base_dir = self.cert_dir
-        else:
-            base_dir = os.path.join(self.cert_dir, cert_pack_name)
+        base_dir = self._resolve_safe_pack_dir(cert_pack_name)
             
         return (
             os.path.join(base_dir, "fullchain.pem"),
@@ -170,9 +187,9 @@ class CertManager:
             
         if safe_name.lower() in ('default', 'root'):
             safe_name = 'default'
-            pack_dir = self.cert_dir
+            pack_dir = self._resolve_safe_pack_dir('default')
         else:
-            pack_dir = os.path.join(self.cert_dir, safe_name)
+            pack_dir = self._resolve_safe_pack_dir(safe_name)
             if not os.path.exists(pack_dir):
                 os.makedirs(pack_dir)
             
@@ -338,7 +355,7 @@ class CertManager:
         if name == 'default':
             raise ValueError("Cannot delete default pack")
             
-        pack_dir = os.path.join(self.cert_dir, name)
+        pack_dir = self._resolve_safe_pack_dir(name)
         if os.path.exists(pack_dir) and os.path.isdir(pack_dir):
             import shutil
             shutil.rmtree(pack_dir)
@@ -390,8 +407,12 @@ class CertManager:
                     # Decrypt with MVK and fallback to master_password + self-healing
                     raw_key, _ = self.decrypt_private_key_content(enc_data, cert_pack)
                     
-                    # Write to Secure Temp File
+                    # Write to Secure Temp File (0600)
                     fd, temp_key_path = tempfile.mkstemp()
+                    try:
+                        os.chmod(temp_key_path, 0o600)
+                    except OSError:
+                        pass
                     with os.fdopen(fd, 'w') as tmp:
                         tmp.write(raw_key)
                     
@@ -404,11 +425,16 @@ class CertManager:
                 result = handler.renew(cert_path, key_path)
                 
             finally:
-                # Secure Cleanup
+                # Secure Cleanup (overwrite bytes before unlink)
                 if temp_key_file and os.path.exists(temp_key_file):
                     try:
+                        size = os.path.getsize(temp_key_file)
+                        with open(temp_key_file, 'r+b') as wipe_f:
+                            wipe_f.write(b'\x00' * size)
+                            wipe_f.flush()
+                            os.fsync(wipe_f.fileno())
                         os.remove(temp_key_file)
-                        self.logger.info("Secure cleanup: Temporary decrypted key removed.")
+                        self.logger.info("Secure cleanup: Temporary decrypted key wiped and removed.")
                     except Exception as e:
                         self.logger.error(f"CRITICAL: Failed to delete temp key file {temp_key_file}: {e}")
                 

@@ -1,5 +1,7 @@
 import subprocess
 import os
+import secrets
+import tempfile
 import requests
 import socket
 import logging
@@ -78,24 +80,38 @@ class ArubaClearPassHandler(CertificateHandler):
         return ''.join(secrets.choice(alphabet) for i in range(16))
 
     def _create_pfx(self, cert_path, key_path, pfx_password):
+        fd, pfx_path = tempfile.mkstemp(prefix='clearpass_', suffix='.pfx', dir='/tmp')
+        os.close(fd)
         try:
-            timestamp = uuid.uuid4().hex[:8]
-            output_dir = os.path.dirname(cert_path)
-            pfx_path = os.path.join(output_dir, f"clearpass_{timestamp}.pfx")
-            
-            cmd = [
-                'openssl', 'pkcs12', '-export',
-                '-out', pfx_path,
-                '-inkey', key_path,
-                '-in', cert_path,
-                '-passout', f'pass:{pfx_password}',
-                '-legacy' # Ensure compatibility with older ClearPass/Java versions
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            os.chmod(pfx_path, 0o600)
+        except OSError:
+            pass
+
+        base_cmd = [
+            'openssl', 'pkcs12', '-export',
+            '-out', pfx_path,
+            '-inkey', key_path,
+            '-in', cert_path,
+            '-passout', 'env:PFX_PASS',
+        ]
+        env = dict(os.environ, PFX_PASS=pfx_password)
+
+        try:
+            subprocess.run(base_cmd + ['-legacy'], capture_output=True, text=True, check=True, env=env)
             return pfx_path
+        except subprocess.CalledProcessError:
+            try:
+                subprocess.run(base_cmd, capture_output=True, text=True, check=True, env=env)
+                return pfx_path
+            except Exception as e:
+                self.logger.error(f"PFX Creation Failed: {e}")
+                if os.path.exists(pfx_path):
+                    os.remove(pfx_path)
+                return None
         except Exception as e:
             self.logger.error(f"PFX Creation Failed: {e}")
+            if os.path.exists(pfx_path):
+                os.remove(pfx_path)
             return None
 
     def _register_download(self, file_path):
@@ -108,7 +124,7 @@ class ArubaClearPassHandler(CertificateHandler):
                 current_app.temp_registry = {}
             
             import time
-            token = str(uuid.uuid4())
+            token = secrets.token_urlsafe(32)
             current_app.temp_registry[token] = {
                 'path': file_path,
                 'expires': time.time() + 600 # 10 mins expiry

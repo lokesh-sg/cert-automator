@@ -2,11 +2,16 @@ from flask import Flask, request, jsonify, render_template, send_from_directory,
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 import os
 import sys
+import hmac
+import secrets
+import threading
+import time
 import logging
 from logging.handlers import RotatingFileHandler
 import json
 from .cert_manager import CertManager
 from .cert_validator import CertValidator
+from .config_manager import ConfigManager
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
 
@@ -15,7 +20,95 @@ app = Flask(__name__, static_folder='static', template_folder='templates')
 SECRET_ENV = os.getenv('FLASK_SECRET')
 if not SECRET_ENV and os.getenv('NODE_ENV') == 'production':
     raise RuntimeError("Security Alert: FLASK_SECRET environment variable MUST be set in production mode.")
-app.secret_key = SECRET_ENV or 'dev-fallback-secret-key-non-secure'
+if SECRET_ENV:
+    app.secret_key = SECRET_ENV
+else:
+    # Generate a cryptographically strong ephemeral secret instead of a hardcoded fallback
+    app.secret_key = secrets.token_hex(32)
+    logging.getLogger(__name__).warning(
+        "FLASK_SECRET is not set; using an ephemeral random secret key. "
+        "Set FLASK_SECRET in your environment for persistent sessions across restarts."
+    )
+
+
+class _RateLimiter:
+    """Thread-safe in-memory sliding-window rate limiter for authentication endpoints."""
+
+    def __init__(self, max_attempts: int = 10, window_seconds: int = 900):
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self._attempts = {}
+        self._lock = threading.Lock()
+
+    def _prune(self, key: str, now: float):
+        cutoff = now - self.window_seconds
+        entries = [t for t in self._attempts.get(key, []) if t > cutoff]
+        if entries:
+            self._attempts[key] = entries
+        else:
+            self._attempts.pop(key, None)
+        return entries
+
+    def check(self, key: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        with self._lock:
+            entries = self._prune(key, now)
+            if len(entries) >= self.max_attempts:
+                retry_after = max(1, int(self.window_seconds - (now - entries[0])))
+                return False, retry_after
+            return True, 0
+
+    def record_failure(self, key: str):
+        now = time.monotonic()
+        with self._lock:
+            entries = self._prune(key, now)
+            entries.append(now)
+            self._attempts[key] = entries
+
+    def reset(self, key: str):
+        with self._lock:
+            self._attempts.pop(key, None)
+
+
+_auth_limiter = _RateLimiter(max_attempts=10, window_seconds=900)
+
+
+def _get_client_ip() -> str:
+    return request.remote_addr or 'unknown'
+
+
+def _get_json_dict():
+    """Safely parses a JSON request body ensuring it is a dict."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None
+    return data
+
+
+def _write_auth_file(auth_data: dict):
+    """Writes AUTH_FILE and restricts permissions to owner read/write (0600)."""
+    with open(AUTH_FILE, 'w') as f:
+        json.dump(auth_data, f, indent=2)
+    try:
+        os.chmod(AUTH_FILE, 0o600)
+    except OSError:
+        pass
+
+
+def _verify_password_constant_time(stored_auth: dict, candidate_password: str) -> bool:
+    """Verifies candidate_password against in-memory master password (constant-time) or envelope."""
+    mem_pw = manager.config_mgr.master_password
+    if mem_pw and hmac.compare_digest(candidate_password.encode('utf-8'), mem_pw.encode('utf-8')):
+        return True
+    if "password_envelope" in stored_auth:
+        try:
+            decrypted_mvk = manager.config_mgr.crypto.decrypt_envelope(
+                stored_auth["password_envelope"], candidate_password
+            )
+            return bool(decrypted_mvk)
+        except Exception:
+            return False
+    return False
 
 # 2. Strict Session Cookie Hardening
 from datetime import timedelta
@@ -160,8 +253,7 @@ def unlock_with_secret(provided_password: str = None, provided_recovery_key: str
                 auth_data["password_envelope"] = crypto.encrypt_envelope(mvk, provided_password)
                 auth_data["recovery_envelope"] = crypto.encrypt_envelope(mvk, new_recovery_key)
                 
-                with open(AUTH_FILE, 'w') as f:
-                    json.dump(auth_data, f, indent=2)
+                _write_auth_file(auth_data)
                     
                 # Re-encrypt config with MVK
                 manager.config_mgr.mvk = mvk
@@ -216,6 +308,30 @@ def check_auth():
             return jsonify({"error": "Unauthorized"}), 401
         return redirect('/login')
 
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+    response.headers.setdefault(
+        'Content-Security-Policy',
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
+    if request.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
+
 @app.route('/')
 def index():
     if not is_auth_configured():
@@ -242,12 +358,21 @@ def login_page():
 
 @app.route('/setup', methods=['POST'], endpoint='do_setup')
 def do_setup():
-    data = request.json
+    if is_auth_configured():
+        return jsonify({"success": False, "message": "System is already configured"}), 403
+
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     username = data.get('username')
     password = data.get('password')
     
     if not username or not password:
         return jsonify({"success": False, "message": "Missing fields"}), 400
+
+    if not isinstance(username, str) or not isinstance(password, str) or len(password) < 8:
+        return jsonify({"success": False, "message": "Password must be at least 8 characters long"}), 400
         
     crypto = manager.config_mgr.crypto
     mvk = crypto.generate_mvk()
@@ -256,12 +381,11 @@ def do_setup():
     password_envelope = crypto.encrypt_envelope(mvk, password)
     recovery_envelope = crypto.encrypt_envelope(mvk, recovery_key)
     
-    with open(AUTH_FILE, 'w') as f:
-        json.dump({
-            "username": username,
-            "password_envelope": password_envelope,
-            "recovery_envelope": recovery_envelope
-        }, f, indent=2)
+    _write_auth_file({
+        "username": username,
+        "password_envelope": password_envelope,
+        "recovery_envelope": recovery_envelope
+    })
         
     logger.info("--- SECURITY NOTICE ---")
     logger.info(f"Emergency Recovery Key issued to user via setup UI (not logged for security). Store it safely.")
@@ -270,6 +394,7 @@ def do_setup():
     if manager.unlock(mvk=mvk):
         manager.config_mgr.master_password = password
         manager.config_mgr.save_config()
+        session.clear()
         session.permanent = True
         session['logged_in'] = True
         session['username'] = username
@@ -279,40 +404,71 @@ def do_setup():
 
 @app.route('/login', methods=['POST'], endpoint='do_login')
 def do_login():
-    data = request.json
+    client_ip = _get_client_ip()
+    allowed, retry_after = _auth_limiter.check(client_ip)
+    if not allowed:
+        resp = jsonify({"success": False, "message": "Too many failed attempts. Please try again later."})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
+
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     username = data.get('username')
     password = data.get('password')
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({"success": False, "message": "Invalid credentials"}), 401
     
     if not is_auth_configured():
         return jsonify({"success": False, "message": "System not set up. Please go to /setup"}), 400
         
     with open(AUTH_FILE, 'r') as f:
         stored_auth = json.load(f)
-        
-    if stored_auth.get('username') != username:
-         return jsonify({"success": False, "message": "Invalid Username"}), 401
 
-    success, msg, migrated, recovery_key = unlock_with_secret(provided_password=password)
+    stored_user = str(stored_auth.get('username', ''))
+    user_ok = hmac.compare_digest(username.encode('utf-8'), stored_user.encode('utf-8'))
+    if not user_ok:
+        _auth_limiter.record_failure(client_ip)
+        return jsonify({"success": False, "message": "Invalid credentials"}), 401
+
+    success, _msg, migrated, recovery_key = unlock_with_secret(provided_password=password)
     if success:
+        _auth_limiter.reset(client_ip)
+        session.clear()
         session.permanent = True
         session['logged_in'] = True
-        session['username'] = username
+        session['username'] = stored_user
         response_payload = {"success": True}
         if migrated:
             response_payload["migrated"] = True
             response_payload["recovery_key"] = recovery_key
         return jsonify(response_payload)
     else:
-        return jsonify({"success": False, "message": f"Login Failed ({msg})"}), 401
+        _auth_limiter.record_failure(client_ip)
+        return jsonify({"success": False, "message": "Invalid credentials"}), 401
 
 @app.route('/api/recover', methods=['POST'], endpoint='do_recover')
 def recover_password():
-    data = request.json
+    client_ip = _get_client_ip()
+    allowed, retry_after = _auth_limiter.check(client_ip)
+    if not allowed:
+        resp = jsonify({"success": False, "message": "Too many failed attempts. Please try again later."})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
+
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     recovery_key = data.get('recovery_key')
     new_password = data.get('new_password')
     
     if not recovery_key or not new_password:
         return jsonify({"success": False, "message": "Recovery Key and New Password required"}), 400
+
+    if not isinstance(new_password, str) or len(new_password) < 8:
+        return jsonify({"success": False, "message": "Password must be at least 8 characters long"}), 400
 
     if not is_auth_configured():
         return jsonify({"success": False, "message": "System not set up"}), 400
@@ -322,24 +478,26 @@ def recover_password():
 
     crypto = manager.config_mgr.crypto
     try:
-        mvk = crypto.decrypt_envelope(auth_data["recovery_envelope"], recovery_key.strip())
+        mvk = crypto.decrypt_envelope(auth_data["recovery_envelope"], str(recovery_key).strip())
     except Exception:
+        _auth_limiter.record_failure(client_ip)
         return jsonify({"success": False, "message": "Invalid Emergency Recovery Key"}), 401
 
     # Re-wrap MVK with new password
     new_password_envelope = crypto.encrypt_envelope(mvk, new_password)
     auth_data["password_envelope"] = new_password_envelope
     
-    with open(AUTH_FILE, 'w') as f:
-        json.dump(auth_data, f, indent=2)
+    _write_auth_file(auth_data)
 
     # Unlock manager with MVK (All existing configs and keys remain 100% readable!)
     if manager.unlock(mvk=mvk):
+        _auth_limiter.reset(client_ip)
         manager.config_mgr.master_password = new_password
         try:
             manager.migrate_all_cert_packs_to_mvk()
         except Exception as mig_err:
             logger.warning(f"Cert pack migration error on recovery: {mig_err}")
+        session.clear()
         session.permanent = True
         session['logged_in'] = True
         session['username'] = auth_data.get('username', 'admin')
@@ -349,13 +507,17 @@ def recover_password():
         
 @app.route('/api/reset', methods=['POST'])
 def reset_system():
-    # Only allow if explicitly confirmed or via some mechanism.
-    # Since this is a "Forgot Password" flow, it's public but destructive.
-    # We rely on physical access (localhost) or network access as the security barrier here.
-    # In a real app, this would need email recovery or admin token.
-    # For this "Hobby Project", we just require a JSON confirm flag.
-    
-    data = request.json
+    client_ip = _get_client_ip()
+    allowed, retry_after = _auth_limiter.check(client_ip)
+    if not allowed:
+        resp = jsonify({"success": False, "message": "Too many failed attempts. Please try again later."})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
+
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     confirm = data.get('confirm_reset')
     password = data.get('password')
     token = data.get('token')
@@ -376,8 +538,10 @@ def reset_system():
             logging.warning("System reset triggered via Emergency Recovery Key!")
         
     if not authenticated:
+        _auth_limiter.record_failure(client_ip)
         return jsonify({"success": False, "message": "Unauthorized reset. Invalid password or emergency token."}), 401
 
+    _auth_limiter.reset(client_ip)
     try:
         import shutil
         import datetime
@@ -406,42 +570,48 @@ def reset_system():
 def change_password():
     if manager.is_locked:
         return jsonify({"success": False, "message": "System is locked"}), 401
+
+    client_ip = _get_client_ip()
+    allowed, retry_after = _auth_limiter.check(client_ip)
+    if not allowed:
+        resp = jsonify({"success": False, "message": "Too many failed attempts. Please try again later."})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
         
-    data = request.json
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     current_password = data.get('current_password')
     new_password = data.get('new_password')
     
     if not current_password or not new_password:
         return jsonify({"success": False, "message": "Missing fields"}), 400
+
+    if not isinstance(new_password, str) or len(new_password) < 8:
+        return jsonify({"success": False, "message": "Password must be at least 8 characters long"}), 400
         
-    # 1. Verify Current Password (check memory or verify against auth.json password_envelope)
-    password_verified = False
-    if manager.config_mgr.master_password and current_password == manager.config_mgr.master_password:
-        password_verified = True
-    elif os.path.exists(AUTH_FILE):
+    # 1. Verify Current Password (constant-time check against memory or envelope)
+    stored_auth = {}
+    if os.path.exists(AUTH_FILE):
         try:
             with open(AUTH_FILE, 'r') as f:
-                auth_data = json.load(f)
-            if "password_envelope" in auth_data:
-                decrypted_mvk = manager.config_mgr.crypto.decrypt_envelope(auth_data["password_envelope"], current_password)
-                if decrypted_mvk:
-                    password_verified = True
+                stored_auth = json.load(f)
         except Exception:
-            password_verified = False
+            stored_auth = {}
 
-    if not password_verified:
+    if not _verify_password_constant_time(stored_auth, str(current_password)):
+        _auth_limiter.record_failure(client_ip)
         return jsonify({"success": False, "message": "Current password incorrect"}), 401
-        
+
+    _auth_limiter.reset(client_ip)
     try:
         # 2. Update password_envelope in AUTH_FILE if Dual-Envelope is active
-        if os.path.exists(AUTH_FILE):
-            with open(AUTH_FILE, 'r') as f:
-                auth_data = json.load(f)
+        if stored_auth:
             mvk = manager.config_mgr.mvk
             if mvk:
-                auth_data["password_envelope"] = manager.config_mgr.crypto.encrypt_envelope(mvk, new_password)
-                with open(AUTH_FILE, 'w') as f:
-                    json.dump(auth_data, f, indent=2)
+                stored_auth["password_envelope"] = manager.config_mgr.crypto.encrypt_envelope(mvk, new_password)
+                _write_auth_file(stored_auth)
 
         # 3. Update Password in Memory & Save Config
         manager.config_mgr.master_password = new_password
@@ -457,8 +627,18 @@ def change_password():
 def manage_recovery_key():
     if manager.is_locked:
         return jsonify({"success": False, "message": "System is locked"}), 401
+
+    client_ip = _get_client_ip()
+    allowed, retry_after = _auth_limiter.check(client_ip)
+    if not allowed:
+        resp = jsonify({"success": False, "message": "Too many failed attempts. Please try again later."})
+        resp.headers['Retry-After'] = str(retry_after)
+        return resp, 429
         
-    data = request.json or {}
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
+
     action = data.get('action', 'view')  # 'view' or 'regenerate'
     current_password = data.get('current_password')
     
@@ -466,23 +646,19 @@ def manage_recovery_key():
         return jsonify({"success": False, "message": "Master password is required for security"}), 400
         
     # Verify master password
-    password_verified = False
-    if manager.config_mgr.master_password and current_password == manager.config_mgr.master_password:
-        password_verified = True
-    elif os.path.exists(AUTH_FILE):
+    stored_auth = {}
+    if os.path.exists(AUTH_FILE):
         try:
             with open(AUTH_FILE, 'r') as f:
-                auth_data = json.load(f)
-            if "password_envelope" in auth_data:
-                decrypted_mvk = manager.config_mgr.crypto.decrypt_envelope(auth_data["password_envelope"], current_password)
-                if decrypted_mvk:
-                    password_verified = True
+                stored_auth = json.load(f)
         except Exception:
-            password_verified = False
+            stored_auth = {}
 
-    if not password_verified:
+    if not _verify_password_constant_time(stored_auth, str(current_password)):
+        _auth_limiter.record_failure(client_ip)
         return jsonify({"success": False, "message": "Invalid password"}), 401
-        
+
+    _auth_limiter.reset(client_ip)
     mvk = manager.config_mgr.mvk
     if not mvk:
         return jsonify({"success": False, "message": "Vault key not loaded"}), 500
@@ -496,8 +672,7 @@ def manage_recovery_key():
         with open(AUTH_FILE, 'r') as f:
             auth_data = json.load(f)
         auth_data["recovery_envelope"] = new_recovery_envelope
-        with open(AUTH_FILE, 'w') as f:
-            json.dump(auth_data, f, indent=2)
+        _write_auth_file(auth_data)
             
         logger.info("Emergency Recovery Key was regenerated by authenticated user.")
         return jsonify({
@@ -526,7 +701,7 @@ def get_status():
     if manager.is_locked:
         return jsonify({"locked": True})
         
-    services = manager.config_mgr.get_services()
+    services = [ConfigManager.mask_secrets(s) for s in manager.config_mgr.get_services()]
     cert_status = manager.check_certificates_status()
     return jsonify({
         "locked": False,
@@ -731,6 +906,8 @@ def delete_certificate_pack(name):
             return jsonify({"success": True, "message": f"Pack '{name}' deleted."})
         else:
             return jsonify({"success": False, "message": "Pack not found"}), 404
+    except ValueError as e:
+        return jsonify({"success": False, "message": str(e)}), 400
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 
@@ -773,13 +950,17 @@ def inspect_cert():
             "chain_length": chain_len,
             "details": chain_details
         })
+    except ValueError as e:
+        return jsonify({"found": False, "message": str(e)}), 400
     except Exception as e:
         return jsonify({"found": False, "message": str(e)})
 
 @app.route('/api/services/add', methods=['POST'])
 def add_service():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         manager.config_mgr.add_service(data)
         return jsonify({"success": True, "message": "Service added successfully"})
     except Exception as e:
@@ -788,7 +969,9 @@ def add_service():
 @app.route('/api/services/update', methods=['POST'])
 def update_service():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         name = data.get('name')
         if not name:
              return jsonify({"success": False, "message": "Service Name is required"}), 400
@@ -808,7 +991,9 @@ def update_service():
 @app.route('/api/services/bulk-update-pack', methods=['POST'])
 def bulk_update_services_pack():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         service_names = data.get('service_names', [])
         cert_pack_id = data.get('cert_pack_id')
         
@@ -823,7 +1008,9 @@ def bulk_update_services_pack():
 @app.route('/api/services/delete', methods=['POST'])
 def delete_service():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         name = data.get('name')
         manager.config_mgr.delete_service(name)
         return jsonify({"success": True, "message": "Service deleted successfully"})
@@ -835,13 +1022,15 @@ def delete_service():
 def get_sources():
     if manager.is_locked:
         return jsonify({"success": False, "message": "System is locked"}), 401
-    sources = manager.config_mgr.get_sources()
+    sources = [ConfigManager.mask_secrets(s) for s in manager.config_mgr.get_sources()]
     return jsonify({"success": True, "sources": sources})
 
 @app.route('/api/sources/add', methods=['POST'])
 def add_source():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         manager.config_mgr.add_source(data)
         return jsonify({"success": True, "message": "Certificate Source added successfully"})
     except Exception as e:
@@ -850,7 +1039,9 @@ def add_source():
 @app.route('/api/sources/update', methods=['POST'])
 def update_source():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         source_id = data.get('id')
         if not source_id:
              return jsonify({"success": False, "message": "Source ID is required"}), 400
@@ -863,7 +1054,9 @@ def update_source():
 @app.route('/api/sources/delete', methods=['POST'])
 def delete_source():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         source_id = data.get('id')
         if not source_id:
              return jsonify({"success": False, "message": "Source ID is required"}), 400
@@ -900,7 +1093,9 @@ def pull_source(source_id):
 @app.route('/api/provision', methods=['POST'])
 def provision_credentials():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
         svc_type = data.get('type')
         host = data.get('host')
         user = data.get('user')
@@ -983,7 +1178,9 @@ def get_types():
 @app.route('/api/types', methods=['POST'])
 def add_type():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({'success': False, 'message': 'Invalid JSON payload'}), 400
         name = data.get('name')
         base_handler = data.get('base_handler')
         
@@ -1000,7 +1197,9 @@ def add_type():
 @app.route('/api/types', methods=['DELETE'])
 def delete_type():
     try:
-        data = request.json
+        data = _get_json_dict()
+        if data is None:
+            return jsonify({'success': False, 'message': 'Invalid JSON payload'}), 400
         name = data.get('name')
         
         if not name:
@@ -1015,7 +1214,9 @@ def delete_type():
 
 @app.route('/api/detect-paths', methods=['POST'])
 def detect_paths():
-    data = request.json
+    data = _get_json_dict()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid JSON payload"}), 400
     svc_type = data.get('type')
     host = data.get('host')
     user = data.get('user')
@@ -1060,19 +1261,18 @@ def download_temp_file(token, filename):
         if token in registry: del registry[token]
         return jsonify({"success": False, "message": "File not found"}), 404
         
-    # Security: Strict Path Normalization & Traversal Check
-    file_path = os.path.abspath(file_path)
+    # Security: Strict Path Normalization & Symlink-safe Traversal Check
+    file_path = os.path.realpath(file_path)
     # Ensure it's not a directory or sensitive system file
     if not os.path.isfile(file_path):
          return jsonify({"success": False, "message": "Access Denied"}), 403
          
-    # Check if download is within allowed boundaries
-    # (Only temporary PFX/certificates in /tmp generated for Aruba ClearPass callback)
-    allowed_dirs = [
-        os.path.abspath('/tmp'),
-    ]
-    
-    is_safe = any(file_path.startswith(d) for d in allowed_dirs)
+    # Check if download is strictly within /tmp boundary (prevents /tmp2 bypass & symlinks)
+    tmp_root = os.path.realpath('/tmp')
+    try:
+        is_safe = os.path.commonpath([tmp_root, file_path]) == tmp_root
+    except ValueError:
+        is_safe = False
     if not is_safe:
         root_logger.warning(f"Security: Blocked download attempt outside allowed dirs: {file_path}")
         return jsonify({"success": False, "message": "Security Violation"}), 403

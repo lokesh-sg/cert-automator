@@ -301,22 +301,27 @@ class ArubaAOS8Handler(CertificateHandler):
     def _create_pfx(self, cert_path: str, key_path: str, pfx_password: str) -> str | None:
         fd, pfx_path = tempfile.mkstemp(suffix='.pfx')
         os.close(fd)
+        try:
+            os.chmod(pfx_path, 0o600)
+        except OSError:
+            pass
 
         base_cmd = [
             'openssl', 'pkcs12', '-export',
             '-out', pfx_path,
             '-inkey', key_path,
             '-in', cert_path,
-            '-passout', f'pass:{pfx_password}'
+            '-passout', 'env:PFX_PASS'
         ]
+        env = dict(os.environ, PFX_PASS=pfx_password)
 
         try:
-            subprocess.run(base_cmd + ['-legacy'], capture_output=True, text=True, check=True)
+            subprocess.run(base_cmd + ['-legacy'], capture_output=True, text=True, check=True, env=env)
             return pfx_path
         except subprocess.CalledProcessError as legacy_err:
             self.logger.warning(f"OpenSSL -legacy PFX export failed ({legacy_err.stderr.strip()}); retrying without -legacy...")
             try:
-                subprocess.run(base_cmd, capture_output=True, text=True, check=True)
+                subprocess.run(base_cmd, capture_output=True, text=True, check=True, env=env)
                 return pfx_path
             except Exception as e:
                 self.logger.error(f"PFX export failed: {e}")

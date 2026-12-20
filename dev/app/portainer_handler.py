@@ -1,5 +1,9 @@
 from .base_ssh_handler import BaseSSHHandler
 import os
+import re
+import shlex
+
+_CONTAINER_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
 
 class PortainerHandler(BaseSSHHandler):
     def renew(self, cert_path: str, key_path: str) -> bool:
@@ -39,7 +43,10 @@ class PortainerHandler(BaseSSHHandler):
                 for line in ps_out.splitlines():
                     if 'portainer' in line.lower():
                         active_name = line.split()[0]
-                        fallback_cmd = f"docker restart {active_name}"
+                        if not _CONTAINER_RE.fullmatch(active_name):
+                            self.logger.warning(f"Skipping invalid container name: {active_name}")
+                            continue
+                        fallback_cmd = f"docker restart {shlex.quote(active_name)}"
                         self.logger.info(f"Found active Portainer container '{active_name}'. Retrying restart with: {fallback_cmd}")
                         if self._restart_service(ssh, fallback_cmd):
                             self.config['restart_cmd'] = fallback_cmd
@@ -124,9 +131,11 @@ class PortainerHandler(BaseSSHHandler):
             
             if not container_id:
                 raise Exception("Could not find a running container with 'portainer' in name or image.")
+            if not _CONTAINER_RE.fullmatch(container_id):
+                raise Exception(f"Invalid container ID format: {container_id}")
                 
             # 2. Inspect
-            inspect_json = run_docker_cmd(f"docker inspect {container_id}")
+            inspect_json = run_docker_cmd(f"docker inspect {shlex.quote(container_id)}")
             if not inspect_json:
                  raise Exception(f"Failed to inspect container {container_id} (tried sudo).")
             
@@ -180,9 +189,9 @@ class PortainerHandler(BaseSSHHandler):
                          if not host_candidate:
                              continue
                          # Check on the host (normal or sudo test -f)
-                         s_chk, _ = ssh.execute_command(f"test -f \"{host_candidate}\"", log_errors=False)
+                         s_chk, _ = ssh.execute_command(f"test -f {shlex.quote(host_candidate)}", log_errors=False)
                          if not s_chk:
-                             s_chk, _ = ssh.execute_sudo_command(f"test -f \"{host_candidate}\"", log_errors=False)
+                             s_chk, _ = ssh.execute_sudo_command(f"test -f {shlex.quote(host_candidate)}", log_errors=False)
                          if s_chk:
                              found_loc = loc
                              break

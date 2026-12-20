@@ -24,6 +24,28 @@
 - **Custom Service-Type Alias Resolution**: Updated `CertManager.renew_service()` and `CertManager.cleanup_service()` to resolve handlers via `self.get_handler(target)` so custom aliases referencing built-in handlers work seamlessly.
 - **CLI Batch Mode Parity**: Registered `aruba_mm`, `aruba_md`, `aruba_cx`, and `aruba_aoss` in `dev/app/main.py` alongside `cert_manager.py` and `config_manager.py`.
 
+### Security & Dependency Hardening
+- **CVE Dependency Upgrades** (`dev/app/requirements.txt` & `dev/Dockerfile`):
+    - Upgraded `paramiko` to `>=5.1.0` (fixes **CVE-2026-44405** / `GHSA-r374-rxx8-8654` / `PYSEC-2026-2858`).
+    - Upgraded `setuptools` to `>=84.2.1` (fixes **GHSA-xmj3-9gf7-h52w**).
+    - Upgraded `urllib3>=2.8.1`, `certifi>=2026.11.20`, `cryptography>=51.0.1`, `pyyaml>=6.0.5`, `gunicorn>=27.0.1`, `acme>=5.12.1`, and `pip>=26.3.1`; removed unused `flask-cors`.
+    - Added `ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1` in `dev/Dockerfile`.
+- **Authentication, Session & API Hardening** (`dev/app/server.py`, `dev/app/config_manager.py`):
+    - Replaced hardcoded fallback `FLASK_SECRET` with ephemeral `secrets.token_hex(32)` generation when unset.
+    - Blocked unauthenticated re-setup on `POST /setup` once configured (`403`), enforced 8-char minimum passwords, and cleared sessions on login/setup/recovery (session fixation prevention).
+    - Added sliding-window rate limiting (`429`) and constant-time comparisons (`hmac.compare_digest`) across auth endpoints, plus generic `"Invalid credentials"` responses.
+    - Masked sensitive fields (`password`, `api_key`, `api_secret`, `token_secret`, `client_secret`, `pfx_password`, `enable_password`, `dns_token`, `access_token`) in `GET /api/status` and `GET /api/sources`, preserving stored secrets on masked updates.
+    - Added HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, and `Cache-Control: no-store` for `/api/*`), safe JSON dict parsing, and `0600` permissions on `auth.json`, `config.yaml`, and backups.
+    - Hardened `/api/download/` boundary checks using `os.path.realpath()` and `os.path.commonpath()`.
+- **Path Traversal, Command Injection & Temp File Hardening**:
+    - Enforced strict pack directory validation (`_resolve_safe_pack_dir`) and zero-wipe cleanup of temporary decrypted private keys in `dev/app/cert_manager.py`.
+    - Quoted remote shell arguments (`shlex.quote`), validated domains/UUIDs/container names, and randomized remote `/tmp` staging paths in `base_ssh_handler.py`, `npm_source.py`, `omv_handler.py`, `wazuh_handler.py`, `heimdall_handler.py`, and `portainer_handler.py`.
+    - Passed OpenSSL PFX passphrases via environment variable (`-passout env:PFX_PASS`) instead of process argv in `clearpass_handler.py` and `aruba_aos8_handler.py`; moved ClearPass temp PFX files to `/tmp` with `0600` permissions and `secrets.token_urlsafe(32)` tokens.
+    - Fixed `GenericWebhookHandler` to inherit from `CertificateHandler` with URL scheme (`http`/`https`) and header CRLF validation.
+    - Wrapped ACME DNS-01 challenge deployment in `try/finally` so TXT records are always cleaned up.
+- **XSS Remediation** (`dev/app/templates/index.html`):
+    - Added `escapeHtml()` helper and escaped log lines, toasts (`textContent`), service/source tables, and status messages.
+
 ---
 
 ## [v1.2.1] - 2026-10-18

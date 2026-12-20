@@ -1,7 +1,9 @@
 from .base_ssh_handler import BaseSSHHandler
 import re
 import os
+import shlex
 import tempfile
+import uuid as uuid_mod
 
 # Embedded Helper Script
 OMV_HELPER_SCRIPT = r"""#!/bin/bash
@@ -23,16 +25,16 @@ fi
 echo "--- OMV Certificate Import Helper ---"
 echo "Target UUID: $UUID"
 
-# We use embedded Python to safely handle JSON and piping to omv-confdbadm
+# We use embedded Python with argv to safely handle UUID/paths and piping to omv-confdbadm
 # Capturing stderr to stdout for visibility
-python3 -c "
+python3 - "$UUID" "$CERT_FILE" "$KEY_FILE" << 'PYEOF' 2>&1
 import sys
 import json
 import subprocess
 
-uuid = '$UUID'
-cert_path = '$CERT_FILE'
-key_path = '$KEY_FILE'
+uuid = sys.argv[1]
+cert_path = sys.argv[2]
+key_path = sys.argv[3]
 
 try:
     with open(cert_path, 'r') as f:
@@ -72,7 +74,7 @@ try:
 except Exception as e:
     print(f'Error: {e}')
     sys.exit(1)
-" 2>&1
+PYEOF
 
 if [ $? -ne 0 ]; then
     echo "Python helper failed."
@@ -127,6 +129,11 @@ class OpenMediaVaultHandler(BaseSSHHandler):
         if not ssh:
             return False
 
+        nonce = uuid_mod.uuid4().hex
+        remote_cert_tmp = f"/tmp/omv_cert_{nonce}.pem"
+        remote_key_tmp = f"/tmp/omv_key_{nonce}.pem"
+        remote_script_path = f"/tmp/omv_helper_{nonce}.sh"
+
         try:
             # 1. Discover UUID
             uuid = self.config.get('uuid')
@@ -138,16 +145,11 @@ class OpenMediaVaultHandler(BaseSSHHandler):
                 return False
             
             # Security: Validate UUID format to prevent shell injection
-            if not re.match(r'^[0-9a-fA-F\-]{36}$', uuid):
+            if not re.fullmatch(r'[0-9a-fA-F\-]{36}', str(uuid)):
                 self.logger.error(f"Invalid UUID format detected: {uuid}")
                 return False
 
             self.logger.info(f"Targeting Certificate UUID: {uuid}")
-
-            # Define Temp Paths
-            remote_cert_tmp = f"/tmp/cert_{uuid}.pem"
-            remote_key_tmp = f"/tmp/key_{uuid}.pem"
-            remote_script_path = "/tmp/omv_cert_helper.sh"
 
             # 2. Upload Helper Script
             self.logger.info("Deploying helper script...")
@@ -163,12 +165,11 @@ class OpenMediaVaultHandler(BaseSSHHandler):
                 return False
 
             # Secure Temp Key
-            ssh.execute_command(f"chmod 600 {remote_key_tmp}")
+            ssh.execute_command(f"chmod 600 {shlex.quote(remote_key_tmp)}")
 
             # 4. Execute Script
             self.logger.info("Executing OMV Helper Script...")
-            # Usage: sudo /tmp/omv_cert_helper.sh <UUID> <CERT> <KEY>
-            cmd = f"sudo {remote_script_path} {uuid} {remote_cert_tmp} {remote_key_tmp}"
+            cmd = f"sudo {shlex.quote(remote_script_path)} {shlex.quote(uuid)} {shlex.quote(remote_cert_tmp)} {shlex.quote(remote_key_tmp)}"
             
             # Use _restart_service logic for sudo handling (interactive password support)
             # Note: _restart_service logs output.
@@ -196,7 +197,7 @@ class OpenMediaVaultHandler(BaseSSHHandler):
                 # but we can parse the output if we refactor, or just trust 'expiry' is updated?
                 # Better: Read raw again to be precise.
                 
-                cat_cmd = f"cat {remote_cert_path}"
+                cat_cmd = f"cat {shlex.quote(remote_cert_path)}"
                 s, o = ssh.execute_command(cat_cmd, log_errors=False)
                 if not s:
                     s, o = ssh.execute_sudo_command(cat_cmd)
@@ -225,7 +226,8 @@ class OpenMediaVaultHandler(BaseSSHHandler):
         finally:
             # Cleanup
             try:
-                ssh.execute_command(f"rm -f {remote_cert_tmp} {remote_key_tmp} {remote_script_path}", log_errors=False)
+                rm_cmd = f"rm -f {shlex.quote(remote_cert_tmp)} {shlex.quote(remote_key_tmp)} {shlex.quote(remote_script_path)}"
+                ssh.execute_command(rm_cmd, log_errors=False)
             except:
                 pass
 
@@ -245,8 +247,8 @@ class OpenMediaVaultHandler(BaseSSHHandler):
                 self.logger.error("Failed to upload helper script.")
                 return False
             
-            # Make executable
-            ssh.execute_command(f"chmod +x {remote_path}")
+            # Make executable (owner only)
+            ssh.execute_command(f"chmod 700 {shlex.quote(remote_path)}")
             return True
             
         except Exception as e:
@@ -302,8 +304,11 @@ class OpenMediaVaultHandler(BaseSSHHandler):
             newest_ts = 0
             
             for cert in certs:
-                uuid = cert.get('uuid')
-                check_cmd = f"stat -c %Y /etc/ssl/certs/openmediavault-{uuid}.crt"
+                uuid = str(cert.get('uuid') or '')
+                if not re.fullmatch(r'[0-9a-fA-F\-]{36}', uuid):
+                    self.logger.warning(f"Skipping invalid UUID in OMV database: {uuid!r}")
+                    continue
+                check_cmd = f"stat -c %Y {shlex.quote(f'/etc/ssl/certs/openmediavault-{uuid}.crt')}"
                 s, o = ssh.execute_command(check_cmd, log_errors=False)
                 if not s:
                     s, o = ssh.execute_sudo_command(check_cmd, log_errors=False)

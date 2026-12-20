@@ -80,59 +80,56 @@ class AcmeSource(CertificateSource):
             dns_provider = get_dns_provider(dns_type, {"api_token": dns_token})
             
             cleanup_records = []
-            
-            for authz in order.authorizations:
-                # Find the DNS-01 challenge
-                challb = None
-                for c in authz.body.challenges:
-                    if isinstance(c.chall, challenges.DNS01):
-                        challb = c
-                        break
-                        
-                if not challb:
-                    return {"success": False, "message": "ACME server did not offer a DNS-01 challenge", "changed": False}
-
-                # Construct the TXT record
-                response, validation = challb.response_and_validation(client_acme.net.key)
-                # domain for the challenge
-                chall_domain = authz.body.identifier.value
-                txt_name = f"_acme-challenge.{chall_domain}"
-
-                self.logger.info(f"Deploying DNS-01 challenge {txt_name} = {validation}")
-                success = dns_provider.create_txt_record(chall_domain, txt_name, validation)
-                if not success:
-                    return {"success": False, "message": "Failed to configure DNS challenge record", "changed": False}
-                    
-                cleanup_records.append((chall_domain, txt_name, validation))
-                
-            self.logger.info("Waiting 30 seconds for DNS propagation...")
-            # Ideally poll DNS directly, but standard delay works for testing
-            time.sleep(30)
-            
-            # 6. Answer Challenges
-            for authz in order.authorizations:
-                for c in authz.body.challenges:
-                    if isinstance(c.chall, challenges.DNS01):
-                        client_acme.answer_challenge(c, c.response(client_acme.net.key))
-                        break
-                        
-            # 7. Finalize and wait for issuance
-            # This triggers the ACME server to verify the DNS record
             try:
-                finalized_order = client_acme.poll_and_finalize(order)
-            except Exception as pe:
-                self.logger.error(f"Failed to verify DNS challenge: {pe}")
-                # Cleanup before returning
-                for cd, tn, tv in cleanup_records:
-                    dns_provider.delete_txt_record(cd, tn, tv)
-                return {"success": False, "message": f"ACME Verification Failed: {pe}", "changed": False}
+                for authz in order.authorizations:
+                    # Find the DNS-01 challenge
+                    challb = None
+                    for c in authz.body.challenges:
+                        if isinstance(c.chall, challenges.DNS01):
+                            challb = c
+                            break
 
-            # 8. Download Certificate
-            cert_chain_pem = finalized_order.fullchain_pem.encode('utf-8')
-            
-            # 9. Cleanup DNS
-            for cd, tn, tv in cleanup_records:
-                dns_provider.delete_txt_record(cd, tn, tv)
+                    if not challb:
+                        return {"success": False, "message": "ACME server did not offer a DNS-01 challenge", "changed": False}
+
+                    # Construct the TXT record
+                    response, validation = challb.response_and_validation(client_acme.net.key)
+                    chall_domain = authz.body.identifier.value
+                    txt_name = f"_acme-challenge.{chall_domain}"
+
+                    self.logger.info(f"Deploying DNS-01 challenge {txt_name} = {validation}")
+                    success = dns_provider.create_txt_record(chall_domain, txt_name, validation)
+                    if not success:
+                        return {"success": False, "message": "Failed to configure DNS challenge record", "changed": False}
+
+                    cleanup_records.append((chall_domain, txt_name, validation))
+
+                self.logger.info("Waiting 30 seconds for DNS propagation...")
+                time.sleep(30)
+
+                # 6. Answer Challenges
+                for authz in order.authorizations:
+                    for c in authz.body.challenges:
+                        if isinstance(c.chall, challenges.DNS01):
+                            client_acme.answer_challenge(c, c.response(client_acme.net.key))
+                            break
+
+                # 7. Finalize and wait for issuance
+                try:
+                    finalized_order = client_acme.poll_and_finalize(order)
+                except Exception as pe:
+                    self.logger.error(f"Failed to verify DNS challenge: {pe}")
+                    return {"success": False, "message": f"ACME Verification Failed: {pe}", "changed": False}
+
+                # 8. Download Certificate
+                cert_chain_pem = finalized_order.fullchain_pem.encode('utf-8')
+            finally:
+                # 9. Always clean up any created DNS-01 TXT records
+                for cd, tn, tv in cleanup_records:
+                    try:
+                        dns_provider.delete_txt_record(cd, tn, tv)
+                    except Exception as ce:
+                        self.logger.warning(f"Failed to clean up DNS record {tn}: {ce}")
 
             self.logger.info("Successfully fetched certificate via native ACME!")
             

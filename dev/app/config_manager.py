@@ -1,10 +1,57 @@
+import copy
 import yaml
 import logging
 import os
 
 from .crypto_utils import CryptoManager
 
+SECRET_MASK = "********"
+SECRET_FIELDS = frozenset({
+    'password',
+    'api_key',
+    'api_secret',
+    'token_secret',
+    'client_secret',
+    'pfx_password',
+    'enable_password',
+    'dns_token',
+    'access_token',
+})
+
+
+def _merge_preserving_secrets(existing: dict, incoming: dict) -> dict:
+    """Merges incoming dict while keeping stored secrets whenever SECRET_MASK is sent."""
+    merged = dict(incoming)
+    for key in SECRET_FIELDS:
+        if key in merged and merged[key] == SECRET_MASK:
+            if key in existing:
+                merged[key] = existing[key]
+            else:
+                merged.pop(key, None)
+    return merged
+
+
+def _chmod_owner_only(path: str):
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
 class ConfigManager:
+    SECRET_MASK = SECRET_MASK
+    SECRET_FIELDS = SECRET_FIELDS
+
+    @staticmethod
+    def mask_secrets(item: dict) -> dict:
+        """Returns a deep copy of item with any populated secret fields masked."""
+        if not isinstance(item, dict):
+            return item
+        masked = copy.deepcopy(item)
+        for key in SECRET_FIELDS:
+            if key in masked and masked[key]:
+                masked[key] = SECRET_MASK
+        return masked
     def __init__(self, config_path: str, master_password: str = None, backup_dir: str = None, mvk: str = None):
         self.config_path = config_path
         self.master_password = master_password
@@ -187,6 +234,7 @@ class ConfigManager:
                     
                     try:
                         shutil.copy2(self.config_path, backup_path)
+                        _chmod_owner_only(backup_path)
                         self.logger.info(f"Backup created at {backup_path}")
                         
                         # Retention Policy: Keep last 20
@@ -206,11 +254,13 @@ class ConfigManager:
                 encrypted_bytes = self.crypto.encrypt_data(self.config, secret)
                 with open(self.config_path, 'wb') as f:
                     f.write(encrypted_bytes)
+                _chmod_owner_only(self.config_path)
                 self.logger.info("Configuration saved (Encrypted).")
             else:
                 self.logger.warning("Saving configuration in PLAIN TEXT (No secret key set).")
                 with open(self.config_path, 'w') as f:
                     yaml.dump(self.config, f, sort_keys=False, default_flow_style=False)
+                _chmod_owner_only(self.config_path)
         except Exception as e:
             self.logger.error(f"Error saving config: {e}")
             raise
@@ -258,11 +308,9 @@ class ConfigManager:
         found = False
         for i, s in enumerate(services):
             if s.get('name') == name:
-                # Merge or Replace? User said "modify name and ip".
-                # If name changes, we need to handle that carefully.
-                # Assuming simple replace for now, but keeping preserved fields might be better.
-                # Let's merge: update existing dict with new_data
-                services[i].update(new_data)
+                # Merge while preserving stored secrets when masked placeholders are submitted
+                safe_new_data = _merge_preserving_secrets(s, new_data)
+                services[i].update(safe_new_data)
                 found = True
                 break
         
@@ -342,7 +390,8 @@ class ConfigManager:
         found = False
         for i, s in enumerate(sources):
             if s.get('id') == source_id:
-                sources[i].update(new_data)
+                safe_new_data = _merge_preserving_secrets(s, new_data)
+                sources[i].update(safe_new_data)
                 found = True
                 break
                 

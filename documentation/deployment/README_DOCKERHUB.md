@@ -36,7 +36,8 @@ CertAutomator speaks the language of your favorite local and enterprise services
 - **Aruba CX Switches (`aruba_cx`)**: Native AOS-CX REST API (`v10.xx`) integration with auto version discovery, Trust Anchor profile management, non-destructive `certificate_association` updates, reload-resilient `startup-config` saves, and SSH fallback.
 - **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)**: Interactive SSH PEM import paired with REST `cli_batch` commit support across `auto`, `signed_csr`, and `ta_only` deployment modes.
 - **Web UI & Alias Resolution**: Added dedicated Aruba guides/forms with secret masking and smart MM/MD `config_path` auto-switching, plus alias-aware handler resolution across renewals and cleanups.
-- **Includes all v1.2.1 security & reliability upgrades**: Dual-Envelope Cryptography (`MVK`), background watchdog scheduler under Gunicorn, Portainer distroless hardening, and updated PyPI dependencies (`cryptography>=50.0.2`, `urllib3>=2.8.0`, `certifi>=2026.10.19`, `requests>=2.34.2`, `gunicorn>=26.2.0`).
+- **Security Hardening & Zero-CVE Dependency Upgrades (Build `v1.2.2.20261220.02`)**: Auth rate limiting (`429`), setup-override lock (`403`), ephemeral random `FLASK_SECRET`, API secret masking, strict path-traversal & remote command-injection defenses, XSS escaping, and HTTP security headers. Upgraded `paramiko>=5.1.0` (CVE-2026-44405), `setuptools>=84.2.1` (GHSA-xmj3-9gf7-h52w), `cryptography>=51.0.1`, `urllib3>=2.8.1`, `certifi>=2026.11.20`, `pyyaml>=6.0.5`, `gunicorn>=27.0.1`, and `acme>=5.12.1` (0 OSV CVEs across all 33 installed packages).
+- **Includes all v1.2.1 reliability features**: Dual-Envelope Cryptography (`MVK`), background watchdog scheduler under Gunicorn, and Portainer distroless hardening.
 
 ---
 
@@ -44,7 +45,7 @@ CertAutomator speaks the language of your favorite local and enterprise services
 
 | Variable | Default | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `FLASK_SECRET` | `'dev-fallback-secret-key-non-secure'` | **Yes** (in Prod) | Cryptographic signing key for session cookies and CSRF tokens. |
+| `FLASK_SECRET` | Random 256-bit ephemeral key (set explicitly for persistence) | **Yes** (in Prod) | Cryptographic signing key for session cookies and CSRF tokens. |
 | `USE_HTTPS` | `'false'` | Optional | Enforces `Secure` cookie flag when running behind HTTPS reverse proxies. |
 | `TZ` | `UTC` | Optional | Container timezone (e.g., `America/Los_Angeles`). Determines the 12:30 AM nightly schedule. |
 | `RECOVERY_KEY` | `None` | Optional | Auto-unlocks vault internally on container reboot using your 32-char Recovery Key (Web UI still requires login). |

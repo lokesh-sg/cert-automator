@@ -1,7 +1,9 @@
 from .base_ssh_handler import BaseSSHHandler
 import re
 import os
+import shlex
 import tempfile
+import uuid
 
 class WazuhHandler(BaseSSHHandler):
     """
@@ -47,14 +49,17 @@ class WazuhHandler(BaseSSHHandler):
         # AND directory permissions: chmod 500 /certs/
         
         cert_dir = os.path.dirname(target_cert_path)
+        q_dir = shlex.quote(cert_dir)
+        q_cert = shlex.quote(target_cert_path)
+        q_key = shlex.quote(target_key_path)
         
         fix_cmds = [
             # Fix Directory First
-            f"chown wazuh-dashboard:wazuh-dashboard {cert_dir}",
-            f"chmod 500 {cert_dir}",
+            f"chown wazuh-dashboard:wazuh-dashboard {q_dir}",
+            f"chmod 500 {q_dir}",
             # Fix Files
-            f"chown wazuh-dashboard:wazuh-dashboard {target_cert_path} {target_key_path}",
-            f"chmod 440 {target_cert_path} {target_key_path}"
+            f"chown wazuh-dashboard:wazuh-dashboard {q_cert} {q_key}",
+            f"chmod 440 {q_cert} {q_key}"
         ]
         
         for cmd in fix_cmds:
@@ -121,22 +126,25 @@ class WazuhHandler(BaseSSHHandler):
         
         # 3. Write Back (Robustly)
         fd, local_temp = tempfile.mkstemp()
+        remote_tmp = f"/tmp/wazuh_cfg_{uuid.uuid4().hex}.yml"
         try:
              with os.fdopen(fd, 'w') as f:
                  f.write(new_content)
              
-             # Upload to remote /tmp/
-             remote_tmp = "/tmp/wazuh_config_update.yml"
+             # Upload to remote /tmp/ with randomized name
              if not ssh.upload_file(local_temp, remote_tmp):
                  self.logger.error("Failed to upload updated config.")
                  return False
+
+             ssh.execute_command(f"chmod 600 {shlex.quote(remote_tmp)}", log_errors=False)
                  
              # Move into place with sudo
-             move_cmd = f"mv {remote_tmp} {config_path}"
+             move_cmd = f"mv {shlex.quote(remote_tmp)} {shlex.quote(config_path)}"
              s, o = ssh.execute_sudo_command(move_cmd)
                  
              if not s:
                  self.logger.error(f"Failed to overwrite config: {o}")
+                 ssh.execute_command(f"rm -f {shlex.quote(remote_tmp)}", log_errors=False)
                  return False
                  
              self.logger.info("Successfully updated opensearch_dashboards.yml")

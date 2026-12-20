@@ -381,6 +381,16 @@
     <script>
         const API_BASE = '/api';
 
+        // HTML escaping helper to prevent stored/reflected XSS
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // Secure fetch with CSRF protection
         async function secureFetch(url, options = {}) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -411,7 +421,9 @@
 
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            toast.innerHTML = `<span>${message}</span>`;
+            const toastText = document.createElement('span');
+            toastText.textContent = String(message ?? '');
+            toast.appendChild(toastText);
 
             // Click to dismiss
             toast.onclick = () => {
@@ -664,45 +676,49 @@
                 `;
 
 
+                const safeName = escapeHtml(svc.name);
+                const safeHost = svc.host ? escapeHtml(svc.host) : '<span style="opacity:0.3">--</span>';
+                const safeType = escapeHtml(svc.type || 'UNK');
+                const safePack = escapeHtml(svc.cert_pack_id || svc.cert_pack || 'default');
                 tableHtml += `
-                    <tr data-service="${svc.name}" class="cyber-row" style="background: rgba(255,255,255,0.02); transition: background 0.2s;">
+                    <tr data-service="${safeName}" class="cyber-row" style="background: rgba(255,255,255,0.02); transition: background 0.2s;">
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                            <div style="font-family: var(--font-primary); font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em;">${svc.name}</div>
+                            <div style="font-family: var(--font-primary); font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em;">${safeName}</div>
                         </td>
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                            <div style="font-family: var(--font-primary); color: var(--accent-primary); font-size: 0.85rem;">${svc.host || '<span style="opacity:0.3">--</span>'}</div>
+                            <div style="font-family: var(--font-primary); color: var(--accent-primary); font-size: 0.85rem;">${safeHost}</div>
                         </td>
                          <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                            <span style="font-family: var(--font-primary); font-size:0.75rem; border: 1px solid var(--border-glass); padding: 2px 6px; text-transform: uppercase;">${svc.type || 'UNK'}</span>
+                            <span style="font-family: var(--font-primary); font-size:0.75rem; border: 1px solid var(--border-glass); padding: 2px 6px; text-transform: uppercase;">${safeType}</span>
                         </td>
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                            <div style="font-size: 0.75rem; color: var(--text-secondary); opacity: 0.8; font-family: var(--font-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px;" title="${svc.cert_pack_id || svc.cert_pack || 'default'}">
-                                ${svc.cert_pack_id || svc.cert_pack || 'default'}
+                            <div style="font-size: 0.75rem; color: var(--text-secondary); opacity: 0.8; font-family: var(--font-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px;" title="${safePack}">
+                                ${safePack}
                             </div>
                         </td>
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
                             ${healthHtml}
                         </td>
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                            <div id="status-${svc.name}" style="min-height: 24px;">${renewalHtml}</div>
+                            <div id="status-${safeName}" style="min-height: 24px;">${renewalHtml}</div>
                         </td>
                         <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass); text-align:right;">
                             <div style="display:flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                                <button class="cyber-icon-btn renew" title="Renew" onclick="renewService('${svc.name}')">
+                                <button class="cyber-icon-btn renew" title="Renew" onclick="renewService('${safeName}')">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c2.39 0 4.57.94 6.19 2.47L21 6"/>
                                         <path d="M21 1v5h-5"/>
                                         <path d="M12 7v5l2 2"/>
                                     </svg>
                                 </button>
-                                <button class="cyber-icon-btn check" id="check-btn-${svc.name}" title="Check" onclick="checkService('${svc.name}')">
+                                <button class="cyber-icon-btn check" id="check-btn-${safeName}" title="Check" onclick="checkService('${safeName}')">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
                                         <circle cx="12" cy="12" r="3" stroke-dasharray="2 3"/>
                                         <path d="M12 9v6M9 12h6" stroke-opacity="0.4"/>
                                     </svg>
                                 </button>
-                                <button class="cyber-icon-btn edit" title="Edit" onclick="openServiceEditorModal('${svc.name}')">
+                                <button class="cyber-icon-btn edit" title="Edit" onclick="openServiceEditorModal('${safeName}')">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/>
                                     </svg>
@@ -841,7 +857,7 @@
                 const data = await res.json();
 
                 const newLines = data.logs;
-                const newContent = newLines.map(line => `<div class="log-line">${line}</div>`).join('');
+                const newContent = newLines.map(line => `<div class="log-line">${escapeHtml(line)}</div>`).join('');
                 if (logConsole.innerHTML === newContent) return;
 
                 // --- STICKY SCROLL ANCHOR LOGIC ---
@@ -924,30 +940,35 @@
                 if (src.status_info && src.status_info.last_pull) {
                     const st = src.status_info;
                     const c = st.status === 'Success' ? 'success' : 'error';
-                    statusHtml = `<span class="status-tag ${c}" title="${st.message}">${timeAgo(st.last_pull)}</span>`;
+                    statusHtml = `<span class="status-tag ${c}" title="${escapeHtml(st.message)}">${timeAgo(st.last_pull)}</span>`;
                 }
+
+                const safeSrcName = escapeHtml(src.name);
+                const safeSrcId = escapeHtml(src.id);
+                const safeSrcTarget = escapeHtml(src.domain || src.host || '--');
+                const safeSrcType = escapeHtml(src.type);
 
                 tableHtml += `
                  <tr class="cyber-row" style="background: rgba(255,255,255,0.02); transition: background 0.2s;">
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                        <div style="font-weight: 700; color: var(--text-primary);">${src.name} <span style="font-size:0.7rem; color:var(--text-secondary); margin-left:0.5rem;">ID: ${src.id}</span></div>
+                        <div style="font-weight: 700; color: var(--text-primary);">${safeSrcName} <span style="font-size:0.7rem; color:var(--text-secondary); margin-left:0.5rem;">ID: ${safeSrcId}</span></div>
                     </td>
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                        <div style="color: var(--accent-primary); font-size: 0.85rem;">${src.domain || src.host || '--'}</div>
+                        <div style="color: var(--accent-primary); font-size: 0.85rem;">${safeSrcTarget}</div>
                     </td>
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
-                        <span style="font-size:0.75rem; border: 1px solid var(--border-glass); padding: 2px 6px; text-transform: uppercase;">${src.type}</span>
+                        <span style="font-size:0.75rem; border: 1px solid var(--border-glass); padding: 2px 6px; text-transform: uppercase;">${safeSrcType}</span>
                     </td>
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass);">
                         ${statusHtml}
                     </td>
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass); text-align:right;">
-                        <button class="cyber-icon-btn check" title="Trigger Pull" onclick="pullSource('${src.id}')">
+                        <button class="cyber-icon-btn check" title="Trigger Pull" onclick="pullSource('${safeSrcId}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
                             </svg>
                         </button>
-                        <button class="cyber-icon-btn edit" title="Edit Source" onclick="openSourceEditorModal('${src.id}')">
+                        <button class="cyber-icon-btn edit" title="Edit Source" onclick="openSourceEditorModal('${safeSrcId}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/>
                             </svg>
@@ -1337,18 +1358,22 @@
                         const statusClass = s.status === 'Success' ? 'success' : 'error';
                         const icon = s.status === 'Success' ? '✅' : '❌';
                         const time = timeAgo(s.last_run);
-                        statusHtml = `<span class="status-tag ${statusClass}" title="${s.message || s.status}">
+                        statusHtml = `<span class="status-tag ${statusClass}" title="${escapeHtml(s.message || s.status)}">
                             ${icon} ${time}
                         </span>`;
                     }
 
+                    const safeSvcName = escapeHtml(svc.name);
+                    const safeSvcType = escapeHtml(svc.type || 'UNKNOWN');
+                    const safeSvcHost = escapeHtml(svc.host || 'N/A');
+
                     html += `
                         <div class="cyber-panel" style="padding: 1rem; display: flex; justify-content: space-between; align-items: center; border-radius: 0.5rem;">
                             <div style="flex: 1;">
-                                <div style="font-weight: 600; color: var(--text-primary); font-size: 1rem;">${svc.name}</div>
+                                <div style="font-weight: 600; color: var(--text-primary); font-size: 1rem;">${safeSvcName}</div>
                                 <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
-                                    <span class="service-badge" style="font-size: 0.7rem;">${svc.type || 'UNKNOWN'}</span> 
-                                    <span style="opacity: 0.7;">@ ${svc.host || 'N/A'}</span>
+                                    <span class="service-badge" style="font-size: 0.7rem;">${safeSvcType}</span> 
+                                    <span style="opacity: 0.7;">@ ${safeSvcHost}</span>
                                 </div>
                             </div>
                             
@@ -1356,7 +1381,7 @@
                                 ${statusHtml}
                             </div>
 
-                            <button class="btn btn-secondary edit-svc-btn" data-name="${svc.name}" style="padding: 0.4rem 0.8rem;">Edit</button>
+                            <button class="btn btn-secondary edit-svc-btn" data-name="${safeSvcName}" style="padding: 0.4rem 0.8rem;">Edit</button>
                         </div>
                     `;
                 });
@@ -2096,7 +2121,7 @@
                         const res = await req.json();
 
                         if (res.success) {
-                            statusDiv.innerHTML = `<span class="success-text">${res.message}</span>`;
+                            statusDiv.innerHTML = `<span class="success-text">${escapeHtml(res.message)}</span>`;
                             showToast("Provisioning successful!", "success");
 
                             // Merge into JSON
@@ -2135,7 +2160,7 @@
                             // Also trigger updateJson to save these into the JSON blob immediately
                             if (typeof updateJson === 'function') updateJson();
                         } else {
-                            statusDiv.innerHTML = `<span class="error-text">Error: ${res.message}</span>`;
+                            statusDiv.innerHTML = `<span class="error-text">Error: ${escapeHtml(res.message)}</span>`;
                             showToast("Provisioning Failed: " + res.message, "error");
                         }
                     } catch (e) {
@@ -2574,7 +2599,7 @@
                     showModal(data.details, true);
                     fetchStatus();
                 } else {
-                    uploadStatus.innerHTML = `<span class="error-text">${data.message}</span>`;
+                    uploadStatus.innerHTML = `<span class="error-text">${escapeHtml(data.message)}</span>`;
                 }
             } catch (e) {
                 uploadStatus.innerHTML = '<span class="error-text">Network Error</span>';

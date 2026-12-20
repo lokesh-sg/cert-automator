@@ -1,6 +1,6 @@
 # Technical Specifications - CertAutomator
 
-**Version**: v1.2.2.20261220.01
+**Version**: v1.2.2.20261220.02
 **Date**: 2026-12-20
 **Author**: Lokesh G
 

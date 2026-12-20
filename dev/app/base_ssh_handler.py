@@ -1,6 +1,8 @@
 from .base_handler import CertificateHandler
 from .ssh_helper import SSHHelper
 import os
+import shlex
+import uuid
 
 class BaseSSHHandler(CertificateHandler):
     """
@@ -43,28 +45,30 @@ class BaseSSHHandler(CertificateHandler):
         
         self.logger.info(f"Direct upload to {remote_path} requires elevated privileges. Using sudo staging via /tmp...")
         
-        filename = os.path.basename(remote_path)
-        tmp_path = f"/tmp/upload_{filename}"
+        tmp_path = f"/tmp/certauto_{uuid.uuid4().hex}"
         
-        # 1. Upload to /tmp
+        # 1. Upload to /tmp (randomized name)
         if not ssh.upload_file(local_path, tmp_path):
             self.logger.error(f"Failed to upload to temporary path {tmp_path}")
             return False
+
+        # Restrict permissions on staged file before moving
+        ssh.execute_command(f"chmod 600 {shlex.quote(tmp_path)}", log_errors=False)
             
         # 2. Sudo Move (and ensure parent directory exists)
         target_dir = os.path.dirname(remote_path)
-        move_cmd = f"sh -c 'mkdir -p \"{target_dir}\" && mv \"{tmp_path}\" \"{remote_path}\"'"
+        move_cmd = f"mkdir -p {shlex.quote(target_dir)} && mv {shlex.quote(tmp_path)} {shlex.quote(remote_path)}"
         s, o = ssh.execute_sudo_command(move_cmd)
         
         if not s:
             self.logger.error(f"Failed to move file with sudo: {o}")
             # Try to clean up tmp
-            ssh.execute_command(f"rm -f {tmp_path}", log_errors=False)
+            ssh.execute_command(f"rm -f {shlex.quote(tmp_path)}", log_errors=False)
             return False
             
         # 3. Fix Ownership
         if owner_reference_path:
-            chown_cmd = f"chown --reference={owner_reference_path} {remote_path}"
+            chown_cmd = f"chown --reference={shlex.quote(owner_reference_path)} {shlex.quote(remote_path)}"
             s2, o2 = ssh.execute_sudo_command(chown_cmd)
             
             if not s2:
@@ -120,7 +124,7 @@ class BaseSSHHandler(CertificateHandler):
             
         try:
             # 1. Read File
-            cmd = f"cat {remote_path}"
+            cmd = f"cat {shlex.quote(remote_path)}"
             success, output = ssh.execute_command(cmd, log_errors=False)
             
             # Sudo fallback

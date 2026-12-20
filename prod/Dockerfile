@@ -1,5 +1,8 @@
 FROM python:3.13-slim-bookworm
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
 # Install system dependencies & security patches
@@ -10,7 +13,7 @@ RUN apt-get update && apt-get dist-upgrade -y && \
 
 # Install python dependencies & upgrade build tools
 COPY app/requirements.txt .
-RUN pip install --no-cache-dir --upgrade "pip>=26.2" "setuptools>=84.0.0" "wheel>=0.48.0" && \
+RUN pip install --no-cache-dir --upgrade "pip>=26.3.1" "setuptools>=84.2.1" "wheel>=0.48.0" && \
     pip install --no-cache-dir -r requirements.txt && \
     rm -rf /usr/local/lib/python3.13/site-packages/setuptools-70.3.0*.dist-info /usr/local/lib/python3.13/site-packages/setuptools-70.3.0*
 
@@ -22,7 +25,6 @@ RUN useradd -m -u 1000 appuser && \
     chown -R appuser:appuser /app
 USER appuser
 
-# Set entrypoint to run the Flask server
 # Set entrypoint to run the Gunicorn WSGI server
 # -w 1: Single worker to prevent duplicate schedulers
 # --threads 4: Multi-threaded for concurrency
