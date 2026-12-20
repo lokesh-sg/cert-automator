@@ -184,7 +184,7 @@
                         <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">Automated Pull
                             Connectors</p>
                     </div>
-                    <div class="actions" style="display: flex; gap: 0.75rem;">
+                    <div class="actions">
                         <button class="btn btn-secondary" onclick="manageSourcesBtn.click()">Manage Sources</button>
                     </div>
                 </div>
@@ -199,7 +199,7 @@
                     <div>
                         <h2>Services</h2>
                     </div>
-                    <div class="actions" style="display: flex; gap: 0.75rem;">
+                    <div class="actions">
                         <button class="btn btn-secondary" onclick="triggerHealthCheck()">Check Health</button>
                         <button class="btn btn-secondary" onclick="openCertManager()">Manage Packs</button>
                         <button id="manage-services-btn" class="btn btn-secondary">Manage Services</button>
@@ -217,14 +217,13 @@
             <section id="logs-section" class="logs-container" style="margin-top: 3rem;">
                 <div class="section-header">
                     <h2 style="margin: 0; font-size: 1.1rem;">System Logs</h2>
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <label class="toggle-switch"
-                            style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                            <span
-                                style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">LIVE
-                                REFRESH</span>
-                            <input type="checkbox" id="auto-refresh-toggle" checked style="width: auto;"
+                    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                        <label class="form-checkbox" style="align-items: center;">
+                            <input type="checkbox" id="auto-refresh-toggle" checked style="margin-top: 0;"
                                 onchange="if(this.checked) fetchLogs()">
+                            <span
+                                style="font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">LIVE
+                                REFRESH</span>
                         </label>
                         <button id="autoscroll-btn" class="btn btn-secondary"
                             style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">SCROLL: ON</button>
@@ -286,52 +285,48 @@
 
     <!-- Settings Modal -->
     <div id="settings-modal" class="modal-overlay hidden">
-        <div class="modal-drawer" style="max-width: 400px;">
+        <div class="modal-drawer" style="max-width: 440px;">
             <div class="modal-header">
                 <h3>Settings</h3>
                 <span class="close-modal-settings">&times;</span>
             </div>
             <div class="modal-body">
-                <div style="margin-bottom: 1.5rem;">
+                <div class="form-stack" style="margin-bottom: 1.5rem;">
                     <h4
-                        style="margin-bottom: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+                        style="border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
                         Change Master Password</h4>
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <input type="password" id="current-pass" placeholder="Current Password"
-                            style="width: 100%; padding: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); color: white; border-radius: 4px;">
+                    <div class="form-field">
+                        <input type="password" id="current-pass" placeholder="Current Password">
                     </div>
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <input type="password" id="new-pass" placeholder="New Password"
-                            style="width: 100%; padding: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); color: white; border-radius: 4px;">
+                    <div class="form-field">
+                        <input type="password" id="new-pass" placeholder="New Password">
                     </div>
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <input type="password" id="confirm-pass" placeholder="Confirm New Password"
-                            style="width: 100%; padding: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); color: white; border-radius: 4px;">
+                    <div class="form-field">
+                        <input type="password" id="confirm-pass" placeholder="Confirm New Password">
                     </div>
                     <button id="change-pass-btn" class="btn btn-primary" style="width: 100%;">Update Password</button>
                 </div>
 
-                <div style="margin-bottom: 1.5rem; border-top: 1px solid var(--card-border); padding-top: 1rem;">
-                    <h4 style="margin-bottom: 0.5rem; color: var(--accent-primary);">Emergency Recovery Key</h4>
-                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                <div class="form-stack" style="margin-bottom: 1.5rem; border-top: 1px solid var(--card-border); padding-top: 1.25rem;">
+                    <h4 style="color: var(--accent-primary);">Emergency Recovery Key</h4>
+                    <p style="font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); margin: 0;">
                         Regenerate a new 32-character Emergency Recovery Key to safely reset forgotten passwords without losing certificates or configurations.
                     </p>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <input type="password" id="recovery-auth-pass" placeholder="Enter Master Password to Confirm"
-                            style="width: 100%; padding: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); color: white; border-radius: 4px;">
+                    <div class="form-field">
+                        <input type="password" id="recovery-auth-pass" placeholder="Enter Master Password to Confirm">
                     </div>
                     <button id="regen-recovery-btn" class="btn btn-secondary" style="width: 100%; border-color: var(--accent-primary); color: var(--accent-primary);">
                         Generate New Recovery Key
                     </button>
-                    <div id="recovery-key-display-box" style="display: none; margin-top: 1rem; padding: 0.75rem; background: rgba(0, 240, 255, 0.08); border: 1px solid var(--accent-primary); border-radius: 4px;">
-                        <div style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; margin-bottom: 0.25rem;">NEW EMERGENCY RECOVERY KEY:</div>
-                        <div id="new-recovery-key-val" style="font-family: monospace; font-size: 0.9rem; color: #fff; word-break: break-all; margin-bottom: 0.5rem;"></div>
-                        <button id="copy-recovery-key-btn" class="btn btn-primary" style="width: 100%; font-size: 0.75rem; padding: 0.35rem;">Copy to Clipboard</button>
+                    <div id="recovery-key-display-box" style="display: none; padding: 0.9rem; background: rgba(0, 240, 255, 0.08); border: 1px solid var(--accent-primary); border-radius: var(--radius-sm);">
+                        <div style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; margin-bottom: 0.35rem;">NEW EMERGENCY RECOVERY KEY:</div>
+                        <div id="new-recovery-key-val" style="font-family: var(--font-mono); font-size: 0.9rem; color: #fff; word-break: break-all; margin-bottom: 0.65rem;"></div>
+                        <button id="copy-recovery-key-btn" class="btn btn-primary" style="width: 100%; font-size: 0.75rem; padding: 0.45rem;">Copy to Clipboard</button>
                     </div>
                 </div>
 
                 <div
-                    style="text-align: center; margin-top: 1rem; border-top: 1px solid var(--card-border); padding-top: 1rem;">
+                    style="text-align: center; margin-top: 1rem; border-top: 1px solid var(--card-border); padding-top: 1.25rem;">
                     <button id="logout-btn" class="btn btn-secondary"
                         style="color: var(--error-color); border-color: var(--error-color);">Log Out</button>
                 </div>
@@ -353,7 +348,7 @@
                 <!-- Content injected by JS -->
             </div>
             <div class="modal-footer" id="action-modal-footer">
-                <button class="secondary-btn close-modal-action-btn">Close</button>
+                <button class="btn btn-secondary close-modal-action-btn">Close</button>
             </div>
         </div>
     </div>
@@ -964,16 +959,18 @@
                         ${statusHtml}
                     </td>
                     <td style="padding: 1rem; border-bottom: 1px solid var(--border-glass); text-align:right;">
-                        <button class="cyber-icon-btn check" title="Trigger Pull" onclick="pullSource('${safeSrcId}')">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
-                            </svg>
-                        </button>
-                        <button class="cyber-icon-btn edit" title="Edit Source" onclick="openSourceEditorModal('${safeSrcId}')">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/>
-                            </svg>
-                        </button>
+                        <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                            <button class="cyber-icon-btn check" title="Trigger Pull" onclick="pullSource('${safeSrcId}')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            </button>
+                            <button class="cyber-icon-btn edit" title="Edit Source" onclick="openSourceEditorModal('${safeSrcId}')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/>
+                                </svg>
+                            </button>
+                        </div>
                     </td>
                  </tr>
                  `;
@@ -1006,68 +1003,101 @@
             const idText = isEdit ? `value="${source.id}" readonly` : `value="src-${Math.floor(Math.random() * 1000)}"`;
 
             let html = `
-             <form id="src-form" onsubmit="event.preventDefault();">
-                 <div class="data-plate" style="margin-bottom: 1rem;">
-                     <label>Internal ID *</label>
-                     <input type="text" id="src-id" ${idText}>
-                 </div>
-                 <div class="data-plate" style="margin-bottom: 1rem;">
-                     <label>Display Name *</label>
-                     <input type="text" id="src-name" value="${source ? source.name : ''}" required>
-                 </div>
-                 <div class="data-plate" style="margin-bottom: 1rem;">
-                     <label>Type *</label>
-                     <select id="src-type" onchange="toggleSourceFields()">
-                         <option value="npm" ${source && source.type === 'npm' ? 'selected' : ''}>Nginx Proxy Manager (SSH)</option>
-                         <option value="acme" ${source && source.type === 'acme' ? 'selected' : ''}>ACME (Let's Encrypt / ZeroSSL)</option>
-                     </select>
+             <form id="src-form" class="form-stack" onsubmit="event.preventDefault();">
+                 <div class="data-plate form-stack">
+                     <div class="form-grid">
+                         <div class="form-field">
+                             <label>Internal ID *</label>
+                             <input type="text" id="src-id" ${idText}>
+                         </div>
+                         <div class="form-field">
+                             <label>Display Name *</label>
+                             <input type="text" id="src-name" value="${source ? source.name : ''}" required>
+                         </div>
+                     </div>
+                     <div class="form-field">
+                         <label>Type *</label>
+                         <select id="src-type" onchange="toggleSourceFields()">
+                             <option value="npm" ${source && source.type === 'npm' ? 'selected' : ''}>Nginx Proxy Manager (SSH)</option>
+                             <option value="acme" ${source && source.type === 'acme' ? 'selected' : ''}>ACME (Let's Encrypt / ZeroSSL)</option>
+                         </select>
+                     </div>
                  </div>
                  
                  <!-- NPM Fields -->
-                 <div id="src-fields-npm" class="cyber-panel dynamic-src-section" style="display:none; padding:1.5rem;">
-                     <label>SSH Host IP/Hostname</label>
-                     <input type="text" id="npm-host" value="${source ? source.host || '' : ''}" style="margin-bottom:1rem; width:100%;">
-                     <label>SSH Username</label>
-                     <input type="text" id="npm-user" value="${source ? source.user || 'root' : 'root'}" style="margin-bottom:1rem; width:100%;">
-                     <label>SSH Password or Passphrase</label>
-                     <input type="password" id="npm-pass" value="${source ? source.password || '' : ''}" style="margin-bottom:1rem; width:100%;">
-                     <label>Exact Domain Name</label>
-                     <input type="text" id="npm-domain" value="${source ? source.domain || '' : ''}" style="margin-bottom:1rem; width:100%;" placeholder="e.g. app.example.com">
-                     
-                     <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1rem;">
-                         <input type="checkbox" id="npm-is-docker" ${source && source.is_docker ? 'checked' : ''} onchange="document.getElementById('npm-docker-name-container').style.display = this.checked ? 'block' : 'none';">
-                         <label style="margin:0; min-width: auto; padding: 0;">Is NPM running in a Docker container?</label>
-                     </div>
-                     <div id="npm-docker-name-container" style="display: ${source && source.is_docker ? 'block' : 'none'};">
-                         <label>Docker Container Name</label>
-                         <input type="text" id="npm-container-name" value="${source ? source.container_name || 'nginx-proxy-manager' : 'nginx-proxy-manager'}" style="margin-bottom:1rem; width:100%;">
+                 <div id="src-fields-npm" class="cyber-panel form-panel dynamic-src-section" style="display:none;">
+                     <div class="form-section-title">Nginx Proxy Manager (SSH)</div>
+                     <div class="form-stack">
+                         <div class="form-grid">
+                             <div class="form-field">
+                                 <label>SSH Host IP / Hostname</label>
+                                 <input type="text" id="npm-host" value="${source ? source.host || '' : ''}">
+                             </div>
+                             <div class="form-field">
+                                 <label>SSH Username</label>
+                                 <input type="text" id="npm-user" value="${source ? source.user || 'root' : 'root'}">
+                             </div>
+                         </div>
+                         <div class="form-grid">
+                             <div class="form-field">
+                                 <label>SSH Password or Passphrase</label>
+                                 <input type="password" id="npm-pass" value="${source ? source.password || '' : ''}">
+                             </div>
+                             <div class="form-field">
+                                 <label>Exact Domain Name</label>
+                                 <input type="text" id="npm-domain" value="${source ? source.domain || '' : ''}" placeholder="e.g. app.example.com">
+                             </div>
+                         </div>
+                         <div class="form-checkbox-group">
+                             <label class="form-checkbox">
+                                 <input type="checkbox" id="npm-is-docker" ${source && source.is_docker ? 'checked' : ''} onchange="document.getElementById('npm-docker-name-container').style.display = this.checked ? 'flex' : 'none';">
+                                 <span>Is NPM running in a Docker container?</span>
+                             </label>
+                         </div>
+                         <div id="npm-docker-name-container" class="form-field" style="display: ${source && source.is_docker ? 'flex' : 'none'};">
+                             <label>Docker Container Name</label>
+                             <input type="text" id="npm-container-name" value="${source ? source.container_name || 'nginx-proxy-manager' : 'nginx-proxy-manager'}">
+                         </div>
                      </div>
                  </div>
                  
                  <!-- ACME Fields -->
-                 <div id="src-fields-acme" class="cyber-panel dynamic-src-section" style="display:none; padding:1.5rem;">
-                     <label>ACME Provider</label>
-                     <select id="acme-provider" style="margin-bottom:1rem; width:100%;">
-                         <option value="letsencrypt" ${source && source.acme_provider === 'letsencrypt' ? 'selected' : ''}>Let's Encrypt</option>
-                         <option value="zerossl" ${source && source.acme_provider === 'zerossl' ? 'selected' : ''}>ZeroSSL</option>
-                     </select>
-                     
-                     <label>Account Email (For Expiry Notices)</label>
-                     <input type="email" id="acme-email" value="${source ? source.email || '' : ''}" style="margin-bottom:1rem; width:100%;" placeholder="admin@example.com">
-                     
-                     <label>Exact Domain Name</label>
-                     <input type="text" id="acme-domain" value="${source ? source.domain || '' : ''}" style="margin-bottom:1rem; width:100%;" placeholder="e.g. *.example.com">
-                     
-                     <label>DNS-01 Challenge Provider</label>
-                     <select id="acme-dns-provider" style="margin-bottom:1rem; width:100%;">
-                         <option value="cloudflare" ${source && source.dns_provider === 'cloudflare' ? 'selected' : ''}>Cloudflare</option>
-                     </select>
-                     
-                     <label>DNS API Token / Credentials</label>
-                     <input type="password" id="acme-dns-token" value="${source ? source.dns_token || '' : ''}" style="margin-bottom:1rem; width:100%;" placeholder="Cloudflare Edit Zone DNS Token">
+                 <div id="src-fields-acme" class="cyber-panel form-panel dynamic-src-section" style="display:none;">
+                     <div class="form-section-title">ACME Configuration</div>
+                     <div class="form-stack">
+                         <div class="form-grid">
+                             <div class="form-field">
+                                 <label>ACME Provider</label>
+                                 <select id="acme-provider">
+                                     <option value="letsencrypt" ${source && source.acme_provider === 'letsencrypt' ? 'selected' : ''}>Let's Encrypt</option>
+                                     <option value="zerossl" ${source && source.acme_provider === 'zerossl' ? 'selected' : ''}>ZeroSSL</option>
+                                 </select>
+                             </div>
+                             <div class="form-field">
+                                 <label>DNS-01 Challenge Provider</label>
+                                 <select id="acme-dns-provider">
+                                     <option value="cloudflare" ${source && source.dns_provider === 'cloudflare' ? 'selected' : ''}>Cloudflare</option>
+                                 </select>
+                             </div>
+                         </div>
+                         <div class="form-grid">
+                             <div class="form-field">
+                                 <label>Account Email (Expiry Notices)</label>
+                                 <input type="email" id="acme-email" value="${source ? source.email || '' : ''}" placeholder="admin@example.com">
+                             </div>
+                             <div class="form-field">
+                                 <label>Exact Domain Name</label>
+                                 <input type="text" id="acme-domain" value="${source ? source.domain || '' : ''}" placeholder="e.g. *.example.com">
+                             </div>
+                         </div>
+                         <div class="form-field">
+                             <label>DNS API Token / Credentials</label>
+                             <input type="password" id="acme-dns-token" value="${source ? source.dns_token || '' : ''}" placeholder="Cloudflare Edit Zone DNS Token">
+                         </div>
+                     </div>
                  </div>
                  
-                 <div style="display: flex; gap: 1rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
+                 <div class="form-actions">
                     ${isEdit ? '<button id="delete-src-btn" class="btn btn-secondary" style="border-color: var(--status-error); color: var(--status-error);">Delete</button>' : ''}
                     <button id="save-src-btn" class="btn btn-primary">Save Source</button>
                     <button id="cancel-src-btn" class="btn btn-secondary" onclick="document.getElementById('service-modal').classList.add('hidden')">Cancel</button>
@@ -1213,18 +1243,21 @@
             modalFooter.innerHTML = '<button class="btn btn-secondary" onclick="hideActionModal()">Close</button>';
 
             let html = `
-                <div class="cyber-panel" style="margin-bottom: 1.5rem; padding: 1.5rem;">
-                    <h4 style="margin-top:0; margin-bottom: 1rem; color: var(--text-primary);">Add New Type / Context</h4>
-                    <div style="display: flex; flex-direction: column; gap: 1rem;">
-                        <input type="text" id="new-type-name" placeholder="Name (e.g. 'Nginx')" 
-                               style="width: 100%; padding: 0.75rem 1rem; background: rgba(10, 10, 10, 0.6); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: var(--text-primary);">
-                        <div style="display: flex; gap: 0.75rem; align-items: stretch;">
-                            <div style="flex: 1;">
-                                <select id="new-type-base" style="width: 100%;">
+                <div class="cyber-panel form-panel" style="margin-bottom: 1.5rem;">
+                    <h4 class="form-section-title">Add New Type / Context</h4>
+                    <div class="form-stack">
+                        <div class="form-field">
+                            <label>Type Name</label>
+                            <input type="text" id="new-type-name" placeholder="Name (e.g. 'Nginx')">
+                        </div>
+                        <div class="form-field">
+                            <label>Base Handler</label>
+                            <div class="input-with-action">
+                                <select id="new-type-base">
                                      ${availableBaseHandlers.map(h => `<option value="${h}">${h}</option>`).join('')}
                                 </select>
+                                <button id="add-type-btn" class="btn btn-secondary" style="border-color: var(--status-success); color: var(--status-success); padding: 0 1.5rem; font-weight: bold;">ADD</button>
                             </div>
-                            <button id="add-type-btn" class="btn btn-secondary" style="border-color: var(--status-success); color: var(--status-success); padding: 0 2rem; font-weight: bold;">ADD</button>
                         </div>
                     </div>
                 </div>
@@ -1402,114 +1435,121 @@
             const type = service ? service.type || 'proxmox' : 'proxmox';
 
             let html = `
-                <form id="svc-form" onsubmit="event.preventDefault();">
-                <div class="data-plate" style="margin-bottom: 1rem;">
-                    <label>Service Name *</label>
-                    <input type="text" id="svc-name" value="${name}" placeholder="e.g., my-proxmox">
-                </div>
-                <div class="data-plate" style="margin-bottom: 1rem;">
-                    <label>Host / IP *</label>
-                    <input type="text" id="svc-host" value="${host}" placeholder="192.168.1.10">
-                </div>
-                <div class="data-plate" style="margin-bottom: 1rem;">
-                    <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase;">Type *</label>
-                    <div style="display:flex; gap:0.5rem; align-items: stretch;">
-                         <select id="svc-type" style="flex:1;">
-                            <!-- Populated Dynamically -->
-                         </select>
-                         <button id="manage-types-btn" class="cyber-icon-btn settings" style="height: auto; min-width: 38px;" title="Manage Service Types" onclick="renderTypesManager()">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
-                         </button>
+                <form id="svc-form" class="form-stack" onsubmit="event.preventDefault();">
+                <div class="data-plate form-stack">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>Service Name *</label>
+                            <input type="text" id="svc-name" value="${name}" placeholder="e.g., my-proxmox">
+                        </div>
+                        <div class="form-field">
+                            <label>Host / IP *</label>
+                            <input type="text" id="svc-host" value="${host}" placeholder="192.168.1.10">
+                        </div>
                     </div>
-                </div>
-
-                <div class="data-plate" style="margin-bottom: 1rem;">
-                    <label>Certificate Source</label>
-                    <select id="config-cert-pack">
-                        <option value="default">Default (Root)</option>
-                        <!-- Populated Dynamically -->
-                    </select>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>Type *</label>
+                            <div class="input-with-action">
+                                 <select id="svc-type">
+                                    <!-- Populated Dynamically -->
+                                 </select>
+                                 <button type="button" id="manage-types-btn" class="cyber-icon-btn settings" title="Manage Service Types" onclick="renderTypesManager()">
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
+                                 </button>
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label>Certificate Source</label>
+                            <select id="config-cert-pack">
+                                <option value="default">Default (Root)</option>
+                                <!-- Populated Dynamically -->
+                            </select>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Webhook Section -->
-                <div id="section-webhook" class="cyber-panel" style="display:none; margin-top: 1rem; padding: 1.5rem;">
-                    <h4 style="margin-bottom: 1rem; color: var(--accent-primary);">Webhook Configuration</h4>
-                    
-                    <div style="margin-bottom: 1rem;">
-                        <label style="display:block; margin-bottom: 0.25rem;">Target URL</label>
-                        <input type="text" id="webhook-url" class="form-input" placeholder="https://api.example.com/v1/certs" value="${service ? (service.url || '') : ''}">
-                    </div>
-                    
-                    <div style="margin-bottom: 1rem;">
-                        <label style="display:block; margin-bottom: 0.25rem;">Method</label>
-                        <select id="webhook-method" class="form-input">
-                            <option value="POST" ${service && service.method === 'POST' ? 'selected' : ''}>POST</option>
-                            <option value="PUT" ${service && service.method === 'PUT' ? 'selected' : ''}>PUT</option>
-                            <option value="PATCH" ${service && service.method === 'PATCH' ? 'selected' : ''}>PATCH</option>
-                        </select>
-                    </div>
-
-                    <div style="margin-bottom: 1rem;">
-                        <label style="display:block; margin-bottom: 0.25rem;">Headers (JSON)</label>
-                        <textarea id="webhook-headers" rows="3" class="form-input" style="font-family: var(--font-mono);" placeholder='{"Authorization": "Bearer token"}' spellcheck="false">${service ? (typeof service.headers === 'object' ? JSON.stringify(service.headers, null, 2) : (service.headers || '{}')) : '{}'}</textarea>
-                    </div>
-
-                    <div style="margin-bottom: 1rem;">
-                        <label style="display:block; margin-bottom: 0.25rem;">Body Template (JSON/Text)</label>
-                        <textarea id="webhook-body" rows="6" class="form-input" style="font-family: var(--font-mono);" placeholder='{
+                <div id="section-webhook" class="cyber-panel form-panel" style="display:none;">
+                    <h4 class="form-section-title" style="color: var(--accent-primary);">Webhook Configuration</h4>
+                    <div class="form-stack">
+                        <div class="form-grid form-grid--2-1">
+                            <div class="form-field">
+                                <label>Target URL</label>
+                                <input type="text" id="webhook-url" class="form-input" placeholder="https://api.example.com/v1/certs" value="${service ? (service.url || '') : ''}">
+                            </div>
+                            <div class="form-field">
+                                <label>Method</label>
+                                <select id="webhook-method" class="form-input">
+                                    <option value="POST" ${service && service.method === 'POST' ? 'selected' : ''}>POST</option>
+                                    <option value="PUT" ${service && service.method === 'PUT' ? 'selected' : ''}>PUT</option>
+                                    <option value="PATCH" ${service && service.method === 'PATCH' ? 'selected' : ''}>PATCH</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label>Headers (JSON)</label>
+                            <textarea id="webhook-headers" rows="3" class="form-input" style="font-family: var(--font-mono);" placeholder='{"Authorization": "Bearer token"}' spellcheck="false">${service ? (typeof service.headers === 'object' ? JSON.stringify(service.headers, null, 2) : (service.headers || '{}')) : '{}'}</textarea>
+                        </div>
+                        <div class="form-field">
+                            <label>Body Template (JSON/Text)</label>
+                            <textarea id="webhook-body" rows="6" class="form-input" style="font-family: var(--font-mono);" placeholder='{
   "certificate": "{CERT}",
   "private_key": "{KEY}",
   "chain": "{CHAIN}"
 }' spellcheck="false">${service ? (service.body_template || '') : ''}</textarea>
-                        <small class="hint" style="display:block; margin-top:0.25rem; color: var(--text-secondary);">Use <code>{CERT}</code>, <code>{KEY}</code>, <code>{CHAIN}</code> as placeholders.</small>
+                            <small class="hint">Use <code>{CERT}</code>, <code>{KEY}</code>, <code>{CHAIN}</code> as placeholders.</small>
+                        </div>
                     </div>
                 </div>
 
                 <!-- SSH Section -->
-                <div id="section-linux" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); display:flex; justify-content:space-between; align-items:center;">
-                        SSH Configuration
-                        <button id="ssh-detect-btn" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.75rem;">✨ Auto-Detect (Docker)</button>
+                <div id="section-linux" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">
+                        <span>SSH Configuration</span>
+                        <button type="button" id="ssh-detect-btn" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.3rem 0.75rem;">✨ Auto-Detect (Docker)</button>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
-                            <input type="text" id="ssh-user" value="${service ? service.user || 'root' : 'root'}">
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Username</label>
+                                <input type="text" id="ssh-user" value="${service ? service.user || 'root' : 'root'}">
+                            </div>
+                            <div class="form-field">
+                                <label>Password (or key path)</label>
+                                <input type="password" id="ssh-pass" value="${service ? service.password || '' : ''}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password (or key path)</label>
-                            <input type="password" id="ssh-pass" value="${service ? service.password || '' : ''}">
+                        <div class="form-field">
+                            <label id="lbl-ssh-cert">Remote Cert Path</label>
+                            <input type="text" id="ssh-cert-path" value="${service ? service.remote_cert_path || '/etc/ssl/certs/fullchain.pem' : '/etc/ssl/certs/fullchain.pem'}">
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;" id="lbl-ssh-cert">Remote Cert Path</label>
-                        <input type="text" id="ssh-cert-path" value="${service ? service.remote_cert_path || '/etc/ssl/certs/fullchain.pem' : '/etc/ssl/certs/fullchain.pem'}">
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Remote Key Path</label>
-                        <input type="text" id="ssh-key-path" value="${service ? service.remote_key_path || '/etc/ssl/private/privkey.pem' : '/etc/ssl/private/privkey.pem'}">
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Restart Command</label>
-                        <input type="text" id="ssh-cmd" value="${service ? service.restart_cmd || 'systemctl reload nginx' : 'systemctl reload nginx'}">
+                        <div class="form-field">
+                            <label>Remote Key Path</label>
+                            <input type="text" id="ssh-key-path" value="${service ? service.remote_key_path || '/etc/ssl/private/privkey.pem' : '/etc/ssl/private/privkey.pem'}">
+                        </div>
+                        <div class="form-field">
+                            <label>Restart Command</label>
+                            <input type="text" id="ssh-cmd" value="${service ? service.restart_cmd || 'systemctl reload nginx' : 'systemctl reload nginx'}">
+                        </div>
                     </div>
                 </div>
 
                 <!-- Provisioning Section -->
-                <div id="section-provision" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px dashed var(--border-glass); padding: 1.5rem; border-radius: 0.5rem;">
-                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">Auto-Provision Credentials</div>
-                    <div style="display: flex; gap: 0.75rem;">
-                        <input type="text" id="prov-user" placeholder="Username (e.g. root)" style="flex:1;">
-                        <input type="password" id="prov-pass" placeholder="Password" style="flex:1;">
-                        <button id="prov-btn" class="btn btn-secondary">Fetch & Fill</button>
+                <div id="section-provision" class="dynamic-section" style="display: none; border: 1px dashed var(--border-glass); padding: 1.25rem 1.5rem; border-radius: var(--radius-sm);">
+                    <div class="form-section-title">Auto-Provision Credentials</div>
+                    <div class="form-provision-row">
+                        <input type="text" id="prov-user" placeholder="Username (e.g. root)">
+                        <input type="password" id="prov-pass" placeholder="Password">
+                        <button type="button" id="prov-btn" class="btn btn-secondary">Fetch &amp; Fill</button>
                     </div>
-                    <div id="prov-status" style="margin-top: 0.75rem; font-size: 0.85rem;"></div>
+                    <div id="prov-status" style="margin-top: 0.75rem; font-size: 0.82rem;"></div>
                 </div>
 
                 <!-- OPNsense Manual Guide -->
-                <div id="section-opnsense-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ OPNsense Zero-Touch Renewal Setup</div>
-                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                <div id="section-opnsense-guide" class="dynamic-section form-guide" style="display: none;">
+                    <div class="form-guide-title">ℹ️ OPNsense Zero-Touch Renewal Setup</div>
+                    <ol>
                         <li><strong>API Key</strong>: Go to <strong>System &gt; Access &gt; Users</strong>, edit your user, click <strong>(+)</strong> under <strong>API keys</strong>, and copy the <code>key</code> and <code>secret</code> below.</li>
                         <li><strong>Auto-Reload (Recommended)</strong>: Enable SSH under <strong>System &gt; Settings &gt; Administration &gt; Secure Shell</strong> and enter SSH credentials below so CertAutomator can keep references in-place, consolidate duplicates, and run <code>configctl webgui restart</code> automatically.</li>
                         <li>In-place updates preserve the existing certificate <code>refid</code>, so WebGUI, HAProxy, OpenVPN, IPsec, Caddy, and other plugins keep working without manual reassignment.</li>
@@ -1517,9 +1557,9 @@
                 </div>
 
                 <!-- ClearPass Manual Guide -->
-                <div id="section-clearpass-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ How to get ClearPass Credentials</div>
-                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                <div id="section-clearpass-guide" class="dynamic-section form-guide" style="display: none;">
+                    <div class="form-guide-title">ℹ️ How to get ClearPass Credentials</div>
+                    <ol>
                         <li>Log in to <strong>ClearPass Guest</strong>.</li>
                         <li>Go to <strong>Administration &gt; API Services &gt; API Clients</strong>.</li>
                         <li>Create Client: Grant Type = <strong>Client credentials</strong>.</li>
@@ -1529,49 +1569,51 @@
                 </div>
 
                 <!-- ClearPass Configuration -->
-                <div id="section-clearpass-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">ClearPass Configuration</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">Client ID</label>
-                            <input type="text" id="cp-client-id" value="${service ? service.client_id || '' : ''}">
+                <div id="section-clearpass-config" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">ClearPass Configuration</div>
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Client ID</label>
+                                <input type="text" id="cp-client-id" value="${service ? service.client_id || '' : ''}">
+                            </div>
+                            <div class="form-field">
+                                <label>Client Secret</label>
+                                <input type="password" id="cp-client-secret" value="${service ? service.client_secret || '' : ''}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">Client Secret</label>
-                            <input type="password" id="cp-client-secret" value="${service ? service.client_secret || '' : ''}">
+                        <div class="form-field">
+                            <label>Additional Nodes (Comma separated IPs/Hosts)</label>
+                            <input type="text" id="cp-additional-nodes" value="${service ? service.additional_nodes || '' : ''}" placeholder="192.168.1.11, 192.168.1.12">
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">Additional Nodes (Comma separated IPs/Hosts)</label>
-                        <input type="text" id="cp-additional-nodes" value="${service ? service.additional_nodes || '' : ''}" placeholder="192.168.1.11, 192.168.1.12">
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                         <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">PFX Password (Optional)</label>
-                            <input type="password" id="cp-pfx-pass" value="${service ? service.pfx_password || '' : ''}" placeholder="Auto-generated if empty">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>PFX Password (Optional)</label>
+                                <input type="password" id="cp-pfx-pass" value="${service ? service.pfx_password || '' : ''}" placeholder="Auto-generated if empty">
+                            </div>
+                            <div class="form-field">
+                                <label>Callback Host (Optional)</label>
+                                <input type="text" id="cp-cb-host" value="${service ? service.callback_host || '' : ''}" placeholder="IP of this server">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">Callback Host (Optional)</label>
-                            <input type="text" id="cp-cb-host" value="${service ? service.callback_host || '' : ''}" placeholder="IP of this server (if auto-detect fails)">
+                        <div class="form-field">
+                            <label>Certificate Usage</label>
+                            <select id="cp-usage">
+                                <option value="HTTPS" ${service && service.cert_usage === 'HTTPS' ? 'selected' : ''}>HTTPS (Legacy)</option>
+                                <option value="HTTPS(RSA)" ${service && (!service.cert_usage || service.cert_usage === 'HTTPS(RSA)') ? 'selected' : ''}>HTTPS (RSA)</option>
+                                <option value="HTTPS(ECC)" ${service && service.cert_usage === 'HTTPS(ECC)' ? 'selected' : ''}>HTTPS (ECC)</option>
+                                <option value="RADIUS" ${service && service.cert_usage === 'RADIUS' ? 'selected' : ''}>RADIUS</option>
+                                <option value="RadSec" ${service && service.cert_usage === 'RadSec' ? 'selected' : ''}>RadSec</option>
+                                <option value="Database" ${service && service.cert_usage === 'Database' ? 'selected' : ''}>Database</option>
+                            </select>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">Certificate Usage</label>
-                        <select id="cp-usage">
-                            <option value="HTTPS" ${service && service.cert_usage === 'HTTPS' ? 'selected' : ''}>HTTPS (Legacy)</option>
-                            <option value="HTTPS(RSA)" ${service && (!service.cert_usage || service.cert_usage === 'HTTPS(RSA)') ? 'selected' : ''}>HTTPS (RSA)</option>
-                            <option value="HTTPS(ECC)" ${service && service.cert_usage === 'HTTPS(ECC)' ? 'selected' : ''}>HTTPS (ECC)</option>
-                            <option value="RADIUS" ${service && service.cert_usage === 'RADIUS' ? 'selected' : ''}>RADIUS</option>
-                            <option value="RadSec" ${service && service.cert_usage === 'RadSec' ? 'selected' : ''}>RadSec</option>
-                            <option value="Database" ${service && service.cert_usage === 'Database' ? 'selected' : ''}>Database</option>
-                        </select>
                     </div>
                 </div>
 
                 <!-- Aruba AOS 8 (MM / MD) Guide -->
-                <div id="section-aruba-aos8-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ ArubaOS 8 Setup (Mobility Master / Conductor &amp; Controller / Gateway)</div>
-                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                <div id="section-aruba-aos8-guide" class="dynamic-section form-guide" style="display: none;">
+                    <div class="form-guide-title">ℹ️ ArubaOS 8 Setup (Mobility Master / Conductor &amp; Controller / Gateway)</div>
+                    <ol>
                         <li>Enable SCP on the device: <code>configure terminal</code> &rarr; <code>service scp</code> &rarr; <code>write memory</code>.</li>
                         <li>Ensure REST API HTTPS port <strong>4343</strong> is reachable from CertAutomator.</li>
                         <li>Use config path <code>/mm/mynode</code> for Mobility Master / Conductor, or <code>/md</code> (e.g. <code>/md/mygroup</code>) for Managed Devices / Controllers.</li>
@@ -1579,82 +1621,84 @@
                 </div>
 
                 <!-- Aruba AOS 8 (MM / MD) Configuration -->
-                <div id="section-aruba-aos8-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">ArubaOS 8 Configuration</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
-                            <input type="text" id="aruba-aos8-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                <div id="section-aruba-aos8-config" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">ArubaOS 8 Configuration</div>
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Username</label>
+                                <input type="text" id="aruba-aos8-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                            </div>
+                            <div class="form-field">
+                                <label>Password</label>
+                                <input type="password" id="aruba-aos8-pass" value="${service ? service.password || '' : ''}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
-                            <input type="password" id="aruba-aos8-pass" value="${service ? service.password || '' : ''}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>API Port</label>
+                                <input type="number" id="aruba-aos8-port" value="${service && service.port ? service.port : 4343}">
+                            </div>
+                            <div class="form-field">
+                                <label>SSH / SCP Port</label>
+                                <input type="number" id="aruba-aos8-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                            </div>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">API Port</label>
-                            <input type="number" id="aruba-aos8-port" value="${service && service.port ? service.port : 4343}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Config Path</label>
+                                <input type="text" id="aruba-aos8-config-path" value="${service && service.config_path ? service.config_path : ((serviceTypesMap[type] || type) === 'aruba_md' ? '/md' : '/mm/mynode')}" placeholder="/mm/mynode or /md">
+                            </div>
+                            <div class="form-field">
+                                <label>Certificate Name Prefix</label>
+                                <input type="text" id="aruba-aos8-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH / SCP Port</label>
-                            <input type="number" id="aruba-aos8-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Certificate Format</label>
+                                <select id="aruba-aos8-format">
+                                    <option value="pem" ${!service || !service.cert_format || service.cert_format === 'pem' ? 'selected' : ''}>PEM (Fullchain + Key)</option>
+                                    <option value="pfx" ${service && service.cert_format === 'pfx' ? 'selected' : ''}>PFX / PKCS#12</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>PFX Password (Optional)</label>
+                                <input type="password" id="aruba-aos8-pfx-pass" value="${service ? service.pfx_password || '' : ''}" placeholder="Auto-generated ASCII if empty">
+                            </div>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Config Path</label>
-                            <input type="text" id="aruba-aos8-config-path" value="${service && service.config_path ? service.config_path : ((serviceTypesMap[type] || type) === 'aruba_md' ? '/md' : '/mm/mynode')}" placeholder="/mm/mynode or /md">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Certificate Usage</label>
+                                <select id="aruba-aos8-usage">
+                                    <option value="switch-cert" ${!service || !service.cert_usage || service.cert_usage === 'switch-cert' ? 'selected' : ''}>WebUI (switch-cert)</option>
+                                    <option value="cp-cert" ${service && service.cert_usage === 'cp-cert' ? 'selected' : ''}>Captive Portal (cp-cert)</option>
+                                    <option value="both" ${service && service.cert_usage === 'both' ? 'selected' : ''}>Both (WebUI + Captive Portal)</option>
+                                    <option value="import-only" ${service && service.cert_usage === 'import-only' ? 'selected' : ''}>Import Only</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>Enable Password (Optional)</label>
+                                <input type="password" id="aruba-aos8-enable-pass" value="${service ? service.enable_password || '' : ''}" placeholder="For SSH CLI fallback">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name Prefix</label>
-                            <input type="text" id="aruba-aos8-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                        <div class="form-checkbox-group">
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-aos8-rotate" ${!service || service.rotate_cert_name !== false ? 'checked' : ''}>
+                                <span>Rotate certificate name on renewal (recommended)</span>
+                            </label>
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-aos8-upload-ca" ${service && service.upload_ca_chain === true ? 'checked' : ''}>
+                                <span>Also import CA chain as TrustedCA</span>
+                            </label>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Format</label>
-                            <select id="aruba-aos8-format">
-                                <option value="pem" ${!service || !service.cert_format || service.cert_format === 'pem' ? 'selected' : ''}>PEM (Fullchain + Key)</option>
-                                <option value="pfx" ${service && service.cert_format === 'pfx' ? 'selected' : ''}>PFX / PKCS#12</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">PFX Password (Optional)</label>
-                            <input type="password" id="aruba-aos8-pfx-pass" value="${service ? service.pfx_password || '' : ''}" placeholder="Auto-generated ASCII if empty">
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Usage</label>
-                            <select id="aruba-aos8-usage">
-                                <option value="switch-cert" ${!service || !service.cert_usage || service.cert_usage === 'switch-cert' ? 'selected' : ''}>WebUI (switch-cert)</option>
-                                <option value="cp-cert" ${service && service.cert_usage === 'cp-cert' ? 'selected' : ''}>Captive Portal (cp-cert)</option>
-                                <option value="both" ${service && service.cert_usage === 'both' ? 'selected' : ''}>Both (WebUI + Captive Portal)</option>
-                                <option value="import-only" ${service && service.cert_usage === 'import-only' ? 'selected' : ''}>Import Only</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Enable Password (Optional)</label>
-                            <input type="password" id="aruba-aos8-enable-pass" value="${service ? service.enable_password || '' : ''}" placeholder="For SSH CLI fallback">
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-aos8-rotate" ${!service || service.rotate_cert_name !== false ? 'checked' : ''} style="width:auto;">
-                            Rotate certificate name on renewal (recommended)
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-aos8-upload-ca" ${service && service.upload_ca_chain === true ? 'checked' : ''} style="width:auto;">
-                            Also import CA chain as TrustedCA
-                        </label>
                     </div>
                 </div>
 
                 <!-- Aruba CX (AOS-CX) Guide -->
-                <div id="section-aruba-cx-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ Aruba CX (AOS-CX) Setup</div>
-                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                <div id="section-aruba-cx-guide" class="dynamic-section form-guide" style="display: none;">
+                    <div class="form-guide-title">ℹ️ Aruba CX (AOS-CX) Setup</div>
+                    <ol>
                         <li>Enable read-write REST API: <code>https-server rest access-mode read-write</code></li>
                         <li>Enable HTTPS server on your management VRF: <code>https-server vrf mgmt</code> (or <code>default</code>).</li>
                         <li>Certificate and TA profile names are limited to <strong>32 characters</strong> on AOS-CX.</li>
@@ -1662,74 +1706,76 @@
                 </div>
 
                 <!-- Aruba CX (AOS-CX) Configuration -->
-                <div id="section-aruba-cx-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">Aruba CX (AOS-CX) Configuration</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
-                            <input type="text" id="aruba-cx-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                <div id="section-aruba-cx-config" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">Aruba CX (AOS-CX) Configuration</div>
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Username</label>
+                                <input type="text" id="aruba-cx-user" value="${service ? (service.username || service.user || 'admin') : 'admin'}">
+                            </div>
+                            <div class="form-field">
+                                <label>Password</label>
+                                <input type="password" id="aruba-cx-pass" value="${service ? service.password || '' : ''}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
-                            <input type="password" id="aruba-cx-pass" value="${service ? service.password || '' : ''}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>HTTPS Port</label>
+                                <input type="number" id="aruba-cx-port" value="${service && service.port ? service.port : 443}">
+                            </div>
+                            <div class="form-field">
+                                <label>REST API Version</label>
+                                <select id="aruba-cx-api-ver">
+                                    ${['auto', 'v10.15', 'v10.14', 'v10.13', 'v10.12', 'v10.11', 'v10.10', 'v10.09', 'v10.08', 'v10.04'].map(v =>
+                                        `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">HTTPS Port</label>
-                            <input type="number" id="aruba-cx-port" value="${service && service.port ? service.port : 443}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Certificate Name (max 32 chars)</label>
+                                <input type="text" id="aruba-cx-cert-name" maxlength="32" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                            </div>
+                            <div class="form-field">
+                                <label>TA Profile Name (max 32 chars)</label>
+                                <input type="text" id="aruba-cx-ta-profile" maxlength="32" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">REST API Version</label>
-                            <select id="aruba-cx-api-ver">
-                                ${['auto', 'v10.15', 'v10.14', 'v10.13', 'v10.12', 'v10.11', 'v10.10', 'v10.09', 'v10.08', 'v10.04'].map(v =>
-                                    `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
-                                ).join('')}
-                            </select>
+                        <div class="form-field">
+                            <label>Applications (comma-separated)</label>
+                            <input type="text" id="aruba-cx-apps" list="aruba-cx-apps-list" value="${service ? (Array.isArray(service.applications) ? service.applications.join(', ') : (service.applications || 'https-server')) : 'https-server'}" placeholder="https-server">
+                            <datalist id="aruba-cx-apps-list">
+                                <option value="https-server"></option>
+                                <option value="captive-portal"></option>
+                                <option value="radsec-client"></option>
+                                <option value="syslog-client"></option>
+                                <option value="est-client"></option>
+                                <option value="dot1x-supplicant"></option>
+                            </datalist>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name (max 32 chars)</label>
-                            <input type="text" id="aruba-cx-cert-name" maxlength="32" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                        <div class="form-checkbox-group">
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-cx-upload-ta" ${!service || service.upload_ta_profile !== false ? 'checked' : ''}>
+                                <span>Upload CA chain as TA Profile</span>
+                            </label>
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-cx-save-config" ${!service || service.save_config !== false ? 'checked' : ''}>
+                                <span>Save startup-config</span>
+                            </label>
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-cx-ssh-fallback" ${!service || service.ssh_fallback !== false ? 'checked' : ''}>
+                                <span>Enable SSH CLI fallback</span>
+                            </label>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">TA Profile Name (max 32 chars)</label>
-                            <input type="text" id="aruba-cx-ta-profile" maxlength="32" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Applications (comma-separated)</label>
-                        <input type="text" id="aruba-cx-apps" list="aruba-cx-apps-list" value="${service ? (Array.isArray(service.applications) ? service.applications.join(', ') : (service.applications || 'https-server')) : 'https-server'}" placeholder="https-server">
-                        <datalist id="aruba-cx-apps-list">
-                            <option value="https-server"></option>
-                            <option value="captive-portal"></option>
-                            <option value="radsec-client"></option>
-                            <option value="syslog-client"></option>
-                            <option value="est-client"></option>
-                            <option value="dot1x-supplicant"></option>
-                        </datalist>
-                    </div>
-                    <div style="margin-top: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-cx-upload-ta" ${!service || service.upload_ta_profile !== false ? 'checked' : ''} style="width:auto;">
-                            Upload CA chain as TA Profile
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-cx-save-config" ${!service || service.save_config !== false ? 'checked' : ''} style="width:auto;">
-                            Save startup-config
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-cx-ssh-fallback" ${!service || service.ssh_fallback !== false ? 'checked' : ''} style="width:auto;">
-                            Enable SSH CLI fallback
-                        </label>
                     </div>
                 </div>
 
                 <!-- Aruba ProCurve / AOS-S Guide -->
-                <div id="section-aruba-aoss-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ Aruba ProCurve / AOS-S Setup</div>
-                    <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
+                <div id="section-aruba-aoss-guide" class="dynamic-section form-guide" style="display: none;">
+                    <div class="form-guide-title">ℹ️ Aruba ProCurve / AOS-S Setup</div>
+                    <ol>
                         <li>Enable HTTPS &amp; REST API: <code>web-management ssl</code> and <code>rest-interface</code>.</li>
                         <li>AOS-S has no native REST cert-upload endpoint; CertAutomator imports PEMs via interactive SSH and commits with REST <code>cli_batch</code>.</li>
                         <li><strong>Limitation:</strong> Classic ProCurve/AOS-S firmware may block external private keys (requiring on-switch <code>crypto pki create-csr</code>). Choose <code>signed_csr</code> or <code>ta_only</code> mode if your switch rejects full PEM imports.</li>
@@ -1737,136 +1783,142 @@
                 </div>
 
                 <!-- Aruba ProCurve / AOS-S Configuration -->
-                <div id="section-aruba-aoss-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">Aruba ProCurve / AOS-S Configuration</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Username</label>
-                            <input type="text" id="aruba-aoss-user" value="${service ? (service.username || service.user || 'manager') : 'manager'}">
+                <div id="section-aruba-aoss-config" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">Aruba ProCurve / AOS-S Configuration</div>
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Username</label>
+                                <input type="text" id="aruba-aoss-user" value="${service ? (service.username || service.user || 'manager') : 'manager'}">
+                            </div>
+                            <div class="form-field">
+                                <label>Password</label>
+                                <input type="password" id="aruba-aoss-pass" value="${service ? service.password || '' : ''}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Password</label>
-                            <input type="password" id="aruba-aoss-pass" value="${service ? service.password || '' : ''}">
+                        <div class="form-grid form-grid--3">
+                            <div class="form-field">
+                                <label>Enable Password (Opt.)</label>
+                                <input type="password" id="aruba-aoss-enable-pass" value="${service ? service.enable_password || '' : ''}">
+                            </div>
+                            <div class="form-field">
+                                <label>HTTPS / REST Port</label>
+                                <input type="number" id="aruba-aoss-port" value="${service && service.port ? service.port : 443}">
+                            </div>
+                            <div class="form-field">
+                                <label>SSH Port</label>
+                                <input type="number" id="aruba-aoss-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                            </div>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Enable Password (Opt.)</label>
-                            <input type="password" id="aruba-aoss-enable-pass" value="${service ? service.enable_password || '' : ''}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>REST API Version</label>
+                                <select id="aruba-aoss-api-ver">
+                                    ${['auto', 'v8', 'v7', 'v6', 'v4', 'v3', 'v1'].map(v =>
+                                        `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>Deployment Mode</label>
+                                <select id="aruba-aoss-mode">
+                                    <option value="auto" ${!service || !service.deployment_mode || service.deployment_mode === 'auto' ? 'selected' : ''}>Full PEM Import + Bind (auto)</option>
+                                    <option value="signed_csr" ${service && service.deployment_mode === 'signed_csr' ? 'selected' : ''}>Install Signed Cert for Existing CSR</option>
+                                    <option value="ta_only" ${service && service.deployment_mode === 'ta_only' ? 'selected' : ''}>Trust Anchor CA Only</option>
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">HTTPS / REST Port</label>
-                            <input type="number" id="aruba-aoss-port" value="${service && service.port ? service.port : 443}">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Certificate Name</label>
+                                <input type="text" id="aruba-aoss-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
+                            </div>
+                            <div class="form-field">
+                                <label>TA Profile Name</label>
+                                <input type="text" id="aruba-aoss-ta-profile" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Port</label>
-                            <input type="number" id="aruba-aoss-ssh-port" value="${service && service.ssh_port ? service.ssh_port : 22}">
+                        <div class="form-checkbox-group">
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="aruba-aoss-use-rest" ${!service || service.use_rest_api !== false ? 'checked' : ''}>
+                                <span>Use AOS-S REST API (cli_batch) to bind &amp; save config</span>
+                            </label>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">REST API Version</label>
-                            <select id="aruba-aoss-api-ver">
-                                ${['auto', 'v8', 'v7', 'v6', 'v4', 'v3', 'v1'].map(v =>
-                                    `<option value="${v}" ${(service && service.api_version ? service.api_version : 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Auto-detect' : v}</option>`
-                                ).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Deployment Mode</label>
-                            <select id="aruba-aoss-mode">
-                                <option value="auto" ${!service || !service.deployment_mode || service.deployment_mode === 'auto' ? 'selected' : ''}>Full PEM Import + Bind (auto)</option>
-                                <option value="signed_csr" ${service && service.deployment_mode === 'signed_csr' ? 'selected' : ''}>Install Signed Cert for Existing CSR</option>
-                                <option value="ta_only" ${service && service.deployment_mode === 'ta_only' ? 'selected' : ''}>Trust Anchor CA Only</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Certificate Name</label>
-                            <input type="text" id="aruba-aoss-cert-name" value="${service ? service.cert_name || 'certautomator' : 'certautomator'}">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">TA Profile Name</label>
-                            <input type="text" id="aruba-aoss-ta-profile" value="${service ? service.ta_profile_name || 'certautomator-ca' : 'certautomator-ca'}">
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="aruba-aoss-use-rest" ${!service || service.use_rest_api !== false ? 'checked' : ''} style="width:auto;">
-                            Use AOS-S REST API (cli_batch) to bind &amp; save config
-                        </label>
                     </div>
                 </div>
 
                 <!-- API Credentials Section -->
-                <div id="section-api-creds" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                     <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">API Credentials</div>
-                     <div style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem;" id="lbl-api-key">API Key</label>
-                        <input type="text" id="conf-api-key" value="${service ? service.api_key || '' : ''}">
-                     </div>
-                     <div id="div-api-secret">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.25rem;">API Secret</label>
-                        <input type="password" id="conf-api-secret" value="${service ? service.api_secret || '' : ''}">
-                     </div>
+                <div id="section-api-creds" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">API Credentials</div>
+                    <div class="form-stack">
+                        <div class="form-field">
+                            <label id="lbl-api-key">API Key</label>
+                            <input type="text" id="conf-api-key" value="${service ? service.api_key || '' : ''}">
+                        </div>
+                        <div class="form-field" id="div-api-secret">
+                            <label>API Secret</label>
+                            <input type="password" id="conf-api-secret" value="${service ? service.api_secret || '' : ''}">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- OPNsense In-Place Renewal & SSH Auto-Reload -->
-                <div id="section-opnsense-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
-                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">OPNsense In-Place Renewal &amp; Auto-Reload</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Update Mode</label>
-                            <select id="opn-update-mode">
-                                <option value="in_place" ${!service || !service.update_mode || service.update_mode === 'in_place' ? 'selected' : ''}>In-Place Update (Preserve refid — Recommended)</option>
-                                <option value="add_new" ${service && service.update_mode === 'add_new' ? 'selected' : ''}>Import New &amp; Rebind References</option>
-                            </select>
+                <div id="section-opnsense-config" class="cyber-panel form-panel dynamic-section" style="display: none;">
+                    <div class="form-section-title">OPNsense In-Place Renewal &amp; Auto-Reload</div>
+                    <div class="form-stack">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>Update Mode</label>
+                                <select id="opn-update-mode">
+                                    <option value="in_place" ${!service || !service.update_mode || service.update_mode === 'in_place' ? 'selected' : ''}>In-Place Update (Recommended)</option>
+                                    <option value="add_new" ${service && service.update_mode === 'add_new' ? 'selected' : ''}>Import New &amp; Rebind</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>Target Cert Description (Optional)</label>
+                                <input type="text" id="opn-cert-descr" value="${service ? escapeHtml(service.cert_descr || '') : ''}" placeholder="Auto-detect by CN/SAN">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Target Cert Description (Optional)</label>
-                            <input type="text" id="opn-cert-descr" value="${service ? escapeHtml(service.cert_descr || '') : ''}" placeholder="Auto-detect by CN/SAN">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label>SSH User (Auto-Reload / Fallback)</label>
+                                <input type="text" id="opn-ssh-user" value="${service ? escapeHtml(service.ssh_user || '') : ''}" placeholder="root">
+                            </div>
+                            <div class="form-field">
+                                <label>SSH Password</label>
+                                <input type="password" id="opn-ssh-pass" value="${service ? escapeHtml(service.ssh_password || '') : ''}" placeholder="Leave blank if using SSH key">
+                            </div>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH User (for Auto-Reload / Fallback)</label>
-                            <input type="text" id="opn-ssh-user" value="${service ? escapeHtml(service.ssh_user || '') : ''}" placeholder="root">
+                        <div class="form-grid form-grid--2-1">
+                            <div class="form-field">
+                                <label>SSH Key Path (Optional)</label>
+                                <input type="text" id="opn-ssh-key" value="${service ? escapeHtml(service.ssh_key_path || '') : ''}" placeholder="/keys/opnsense_ed25519">
+                            </div>
+                            <div class="form-field">
+                                <label>SSH Port</label>
+                                <input type="number" id="opn-ssh-port" value="${service ? (service.ssh_port || 22) : 22}">
+                            </div>
                         </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Password</label>
-                            <input type="password" id="opn-ssh-pass" value="${service ? escapeHtml(service.ssh_password || '') : ''}" placeholder="Leave blank if using SSH key">
+                        <div class="form-checkbox-group">
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="opn-auto-reload" ${!service || service.auto_reload_services !== false ? 'checked' : ''}>
+                                <span>Auto-reload affected services (WebGUI, HAProxy, OpenVPN, IPsec, Caddy, etc.)</span>
+                            </label>
+                            <label class="form-checkbox">
+                                <input type="checkbox" id="opn-consolidate-refs" ${!service || service.auto_consolidate_refs !== false ? 'checked' : ''}>
+                                <span>Consolidate stale duplicate certificate references matching this domain</span>
+                            </label>
                         </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Key Path (Optional)</label>
-                            <input type="text" id="opn-ssh-key" value="${service ? escapeHtml(service.ssh_key_path || '') : ''}" placeholder="/keys/opnsense_ed25519">
-                        </div>
-                        <div>
-                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Port</label>
-                            <input type="number" id="opn-ssh-port" value="${service ? (service.ssh_port || 22) : 22}">
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="opn-auto-reload" ${!service || service.auto_reload_services !== false ? 'checked' : ''} style="width:auto;">
-                            Auto-reload affected services (WebGUI, HAProxy, OpenVPN, IPsec, Caddy, etc.)
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                            <input type="checkbox" id="opn-consolidate-refs" ${!service || service.auto_consolidate_refs !== false ? 'checked' : ''} style="width:auto;">
-                            Consolidate stale duplicate certificate references matching this domain
-                        </label>
                     </div>
                 </div>
                 
-                <div class="upload-card" style="margin-bottom: 1rem;">
+                <div class="data-plate form-field">
                     <label>Additional Config (JSON)</label>
-                    <textarea id="svc-extra" rows="5" style="width: 100%; font-family: var(--font-mono);">${JSON.stringify(service || {}, null, 2)}</textarea>
+                    <textarea id="svc-extra" rows="5" style="font-family: var(--font-mono);">${JSON.stringify(service || {}, null, 2)}</textarea>
                     <small class="hint">Edit specific fields like 'user', 'token_id', etc. here. 'name', 'host', and 'type' above override this JSON.</small>
                 </div>
                 
-                <div style="display: flex; gap: 1rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
+                <div class="form-actions">
                     ${isEdit ? '<button id="delete-svc-btn" class="btn btn-secondary" style="border-color: var(--status-error); color: var(--status-error);">Delete</button>' : ''}
                     <button id="save-svc-btn" class="btn btn-primary">Save</button>
                     <button id="cancel-svc-btn" class="btn btn-secondary">Cancel</button>
@@ -1878,7 +1930,7 @@
 
         manageServicesBtn.onclick = async () => {
             document.getElementById('service-modal-title').innerText = "Manage Services";
-            document.getElementById('service-modal-footer').style.display = 'block'; // Show Close button
+            document.getElementById('service-modal-footer').style.display = 'flex'; // Show Close button
 
             // Fetch both services AND types roughly in parallel or sequential
             try {
@@ -2845,7 +2897,7 @@
             actionBody.innerHTML = bodyHtml;
 
             // Allow injecting extra buttons before the Close button
-            const closeBtnHtml = '<button class="secondary-btn close-modal-action-btn">Close</button>';
+            const closeBtnHtml = '<button class="btn btn-secondary close-modal-action-btn">Close</button>';
             actionFooter.innerHTML = buttonsHtml + closeBtnHtml;
 
             // Re-bind close button since we overwrote innerHTML
@@ -2924,10 +2976,10 @@
                     <div style="max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 0.5rem; border: 1px solid var(--card-border);">
                         <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem; table-layout: fixed;">
                             <colgroup>
-                                <col style="width: 25%;">
-                                <col style="width: 30%;">
+                                <col style="width: 24%;">
+                                <col style="width: 24%;">
                                 <col>
-                                <col style="width: 80px;">
+                                <col style="width: 136px;">
                             </colgroup>
                             <thead style="background: rgba(255,255,255,0.05); color: var(--text-secondary); text-align: left;">
                                 <tr>
@@ -2989,15 +3041,15 @@
                 
                 <div style="border-top: 1px solid var(--card-border); padding-top: 1.5rem;">
                     <h3 style="color: var(--text-primary); margin-bottom: 1rem; font-size: 1rem;">Upload New Pack</h3>
-                    <div style="display: grid; gap: 1rem;">
-                        <div>
-                            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Pack Name</label>
-                            <input type="text" id="new-pack-name" placeholder="e.g. staging-cert" style="width: 100%; padding: 0.6rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 0.3rem; color: var(--text-primary); font-family: var(--font-primary);">
+                    <div class="form-stack">
+                        <div class="form-field">
+                            <label>Pack Name</label>
+                            <input type="text" id="new-pack-name" placeholder="e.g. staging-cert">
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-grid">
                             <!-- Leaf Cert -->
-                            <div>
-                                <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Leaf Certificate</label>
+                            <div class="form-field">
+                                <label>Leaf Certificate</label>
                                 <div class="file-upload-wrapper">
                                     <input type="file" id="new-pack-cert" class="cyber-file-input" onchange="updateFileName(this, 'display-pack-cert')">
                                     <label for="new-pack-cert" class="cyber-file-label">CHOOSE FILE</label>
@@ -3005,8 +3057,8 @@
                                 </div>
                             </div>
                             <!-- Private Key -->
-                            <div>
-                                <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Private Key</label>
+                            <div class="form-field">
+                                <label>Private Key</label>
                                 <div class="file-upload-wrapper">
                                     <input type="file" id="new-pack-key" class="cyber-file-input" onchange="updateFileName(this, 'display-pack-key')">
                                     <label for="new-pack-key" class="cyber-file-label">CHOOSE FILE</label>
@@ -3014,8 +3066,8 @@
                                 </div>
                             </div>
                             <!-- Intermediate -->
-                            <div>
-                                <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Intermediate CA (Optional)</label>
+                            <div class="form-field">
+                                <label>Intermediate CA (Optional)</label>
                                 <div class="file-upload-wrapper">
                                     <input type="file" id="new-pack-inter" class="cyber-file-input" onchange="updateFileName(this, 'display-pack-inter')">
                                     <label for="new-pack-inter" class="cyber-file-label">CHOOSE FILE</label>
@@ -3023,8 +3075,8 @@
                                 </div>
                             </div>
                             <!-- Root CA -->
-                            <div>
-                                <label style="display: block; font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Root CA (Optional)</label>
+                            <div class="form-field">
+                                <label>Root CA (Optional)</label>
                                 <div class="file-upload-wrapper">
                                     <input type="file" id="new-pack-root" class="cyber-file-input" onchange="updateFileName(this, 'display-pack-root')">
                                     <label for="new-pack-root" class="cyber-file-label">CHOOSE FILE</label>
@@ -3032,9 +3084,11 @@
                                 </div>
                             </div>
                         </div>
-                        <button id="upload-pack-btn" class="btn btn-primary" style="justify-self: start; margin-top: 0.5rem;">Upload Pack</button>
+                        <div>
+                            <button id="upload-pack-btn" class="btn btn-primary">Upload Pack</button>
+                        </div>
                     </div>
-                    <div id="pack-upload-status" style="margin-top: 0.8rem; font-size: 0.9rem;"></div>
+                    <div id="pack-upload-status" style="margin-top: 0.8rem; font-size: 0.85rem;"></div>
                 </div>
             `;
 
@@ -3383,7 +3437,7 @@
         init();
     </script>
     <script>
-        // --- CYBER DROPDOWN REPLACEMENT (Silent Font Fix) ---
+        // --- CYBER DROPDOWN REPLACEMENT (Accessible, Single-Line, CSS-Driven) ---
         class CyberSelect {
             constructor(nativeSelect) {
                 if (nativeSelect.dataset.cyberized) return;
@@ -3393,39 +3447,28 @@
 
                 this.wrapper = document.createElement('div');
                 this.wrapper.className = 'cyber-select-wrapper';
-                this.wrapper.style.position = 'relative';
-                this.wrapper.style.fontFamily = 'var(--font-primary)';
-                this.wrapper.style.width = '100%';
 
                 this.trigger = document.createElement('div');
                 this.trigger.className = 'cyber-select-trigger';
                 this.trigger.tabIndex = 0;
-                // Match input styling
-                this.trigger.style.background = 'rgba(10, 10, 10, 0.6)';
-                this.trigger.style.border = '1px solid var(--border-glass)';
-                this.trigger.style.padding = '0.75rem 1rem';
-                this.trigger.style.borderRadius = 'var(--radius-sm)';
-                this.trigger.style.color = 'var(--text-primary)';
-                this.trigger.style.cursor = 'pointer';
-                this.trigger.style.display = 'flex';
-                this.trigger.style.justifyContent = 'space-between';
-                this.trigger.style.alignItems = 'center';
+                this.trigger.setAttribute('role', 'combobox');
+                this.trigger.setAttribute('aria-haspopup', 'listbox');
+                this.trigger.setAttribute('aria-expanded', 'false');
+
+                this.labelEl = document.createElement('span');
+                this.labelEl.className = 'cyber-select-label';
+
+                this.caretEl = document.createElement('span');
+                this.caretEl.className = 'cyber-select-caret';
+                this.caretEl.setAttribute('aria-hidden', 'true');
+                this.caretEl.textContent = '▼';
+
+                this.trigger.appendChild(this.labelEl);
+                this.trigger.appendChild(this.caretEl);
 
                 this.optionsList = document.createElement('div');
                 this.optionsList.className = 'cyber-select-options';
-                this.optionsList.style.position = 'absolute';
-                this.optionsList.style.top = '100%';
-                this.optionsList.style.left = '0';
-                this.optionsList.style.right = '0';
-                this.optionsList.style.background = '#000'; // Pure black for high contrast
-                this.optionsList.style.border = '1px solid var(--accent-primary)';
-                this.optionsList.style.borderRadius = 'var(--radius-sm)';
-                this.optionsList.style.zIndex = '3000';
-                this.optionsList.style.display = 'none';
-                this.optionsList.style.maxHeight = '250px';
-                this.optionsList.style.overflowY = 'auto';
-                this.optionsList.style.boxShadow = '0 10px 30px rgba(0,0,0,0.8)';
-                this.optionsList.style.marginTop = '4px';
+                this.optionsList.setAttribute('role', 'listbox');
 
                 this.wrapper.appendChild(this.trigger);
                 this.wrapper.appendChild(this.optionsList);
@@ -3435,25 +3478,29 @@
             }
 
             init() {
-                // Sync Initial Value
                 this.renderOptions();
                 this.updateTrigger();
 
-                // Trigger Click
                 this.trigger.onclick = (e) => {
                     e.stopPropagation();
                     this.toggle();
                 };
 
-                // Outside Click
+                this.trigger.onkeydown = (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        this.toggle();
+                    } else if (e.key === 'Escape') {
+                        this.close();
+                    }
+                };
+
                 document.addEventListener('click', (e) => {
                     if (!this.wrapper.contains(e.target)) this.close();
                 });
 
-                // Listen for native updates (if logic updates the select directly)
                 this.nativeSelect.addEventListener('change', () => this.updateTrigger());
 
-                // Mutation Observer in case options change dynamically
                 new MutationObserver(() => {
                     this.renderOptions();
                     this.updateTrigger();
@@ -3467,13 +3514,8 @@
                 if (groups.length > 0) {
                     groups.forEach(group => {
                         const grpLabel = document.createElement('div');
-                        grpLabel.innerText = group.label;
-                        grpLabel.style.padding = '0.5rem 1rem';
-                        grpLabel.style.fontSize = '0.7rem';
-                        grpLabel.style.fontWeight = 'bold';
-                        grpLabel.style.color = 'var(--text-secondary)';
-                        grpLabel.style.textTransform = 'uppercase';
-                        grpLabel.style.background = 'rgba(255,255,255,0.05)';
+                        grpLabel.className = 'cyber-select-group-label';
+                        grpLabel.textContent = group.label;
                         this.optionsList.appendChild(grpLabel);
 
                         group.querySelectorAll('option').forEach(opt => this.createOption(opt));
@@ -3485,25 +3527,22 @@
 
             createOption(nativeOpt) {
                 const opt = document.createElement('div');
-                opt.innerText = nativeOpt.innerText;
-                opt.style.padding = '0.75rem 1rem';
-                opt.style.cursor = 'pointer';
-                opt.style.transition = 'background 0.1s';
+                opt.className = 'cyber-select-option';
+                opt.setAttribute('role', 'option');
+                opt.setAttribute('aria-selected', nativeOpt.selected ? 'true' : 'false');
                 opt.dataset.value = nativeOpt.value;
 
-                if (nativeOpt.selected) {
-                    opt.style.color = 'var(--accent-primary)';
-                    opt.style.background = 'rgba(0, 240, 255, 0.1)';
-                    // Add checkmark
-                    opt.innerHTML = `<span style="display:flex; justify-content:space-between; align-items:center;">${nativeOpt.innerText} <span>✓</span></span>`;
-                }
+                const textSpan = document.createElement('span');
+                textSpan.textContent = nativeOpt.textContent;
+                opt.appendChild(textSpan);
 
-                opt.onmouseover = () => {
-                    if (!nativeOpt.selected) opt.style.background = 'rgba(255,255,255,0.05)';
-                };
-                opt.onmouseout = () => {
-                    if (!nativeOpt.selected) opt.style.background = 'transparent';
-                };
+                if (nativeOpt.selected) {
+                    opt.classList.add('selected');
+                    const checkSpan = document.createElement('span');
+                    checkSpan.className = 'cyber-select-option-check';
+                    checkSpan.textContent = '✓';
+                    opt.appendChild(checkSpan);
+                }
 
                 opt.onclick = (e) => {
                     e.stopPropagation();
@@ -3518,27 +3557,28 @@
 
             updateTrigger() {
                 const selected = this.nativeSelect.options[this.nativeSelect.selectedIndex];
-                this.trigger.innerHTML = `<span style="display:flex; justify-content:space-between; align-items:center; width:100%">${selected ? selected.innerText : 'Select...'} <span style="font-size:0.7rem; opacity:0.7">▼</span></span>`;
-                this.renderOptions(); // Re-render to update checkmark
+                const labelText = selected ? selected.textContent : 'Select...';
+                this.labelEl.textContent = labelText;
+                this.trigger.title = labelText;
+                this.renderOptions();
             }
 
             toggle() {
-                const isOpen = this.optionsList.style.display === 'block';
-                // Close all others
-                document.querySelectorAll('.cyber-select-options').forEach(el => el.style.display = 'none');
+                const isOpen = this.wrapper.classList.contains('open');
+                document.querySelectorAll('.cyber-select-wrapper.open').forEach(el => {
+                    el.classList.remove('open');
+                    const trig = el.querySelector('.cyber-select-trigger');
+                    if (trig) trig.setAttribute('aria-expanded', 'false');
+                });
                 if (!isOpen) {
-                    this.optionsList.style.display = 'block';
-                    this.trigger.style.borderColor = 'var(--accent-primary)';
-                    this.trigger.style.boxShadow = '0 0 10px rgba(0, 240, 255, 0.1)';
-                } else {
-                    this.close();
+                    this.wrapper.classList.add('open');
+                    this.trigger.setAttribute('aria-expanded', 'true');
                 }
             }
 
             close() {
-                this.optionsList.style.display = 'none';
-                this.trigger.style.borderColor = 'var(--border-glass)';
-                this.trigger.style.boxShadow = 'none';
+                this.wrapper.classList.remove('open');
+                this.trigger.setAttribute('aria-expanded', 'false');
             }
         }
 

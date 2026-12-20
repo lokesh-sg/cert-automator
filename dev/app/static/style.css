@@ -54,6 +54,15 @@
     --shadow-glow: 0 0 20px var(--accent-glow);
     --shadow-hard: 4px 4px 0px rgba(0, 0, 0, 0.5);
     /* Hard shadow */
+
+    /* --- Semantic Variable Aliases (used across templates) --- */
+    --bg-card: #0b0e13;
+    --card-border: var(--border-glass);
+    --error-color: var(--status-error);
+    --success-color: var(--status-success);
+    --accent-color: var(--accent-primary);
+    --primary-color: var(--accent-primary);
+    --font-mono: var(--font-primary);
 }
 
 /* --- Global Reset & Base --- */
@@ -191,13 +200,29 @@ optgroup {
     margin-left: 260px;
     padding: 2rem 3rem;
     max-width: 1800px;
+    min-inline-size: 0;
     /* Use more screen real estate */
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
 
 .header-controls {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 1rem;
+}
+
+/* --- Tables --- */
+.services-table th,
+.services-table td {
+    vertical-align: middle;
 }
 
 /* --- Typography Overrides --- */
@@ -221,7 +246,16 @@ h2 {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
     margin-bottom: 1.5rem;
+}
+
+.section-header .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
 }
 
 /* --- Components: Cyber Panel (Replacement for Glass Panel) --- */
@@ -274,6 +308,16 @@ h2 {
     background: rgba(0, 240, 255, 0.02);
 }
 
+.data-plate > label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 0.5rem 0;
+}
+
 /* --- Buttons (Technical) --- */
 .btn {
     display: inline-flex;
@@ -285,11 +329,18 @@ h2 {
     font-weight: 600;
     font-size: 0.8rem;
     text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s;
     text-decoration: none;
     border-radius: var(--radius-sm);
     letter-spacing: 0.05em;
+}
+
+.btn:focus-visible,
+.cyber-icon-btn:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
 }
 
 .btn-primary {
@@ -315,6 +366,42 @@ h2 {
 .btn-secondary:hover {
     border-color: var(--accent-primary);
     background: rgba(0, 240, 255, 0.1);
+}
+
+.btn-danger {
+    background: rgba(255, 42, 109, 0.14);
+    color: var(--status-error);
+    border: 1px solid var(--status-error);
+}
+
+.btn-danger:hover {
+    background: var(--status-error);
+    color: #000;
+}
+
+.alert {
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-glass);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-top: 0.75rem;
+}
+
+.alert-warning {
+    border-color: var(--status-warning);
+    background: rgba(255, 184, 0, 0.08);
+    color: var(--text-primary);
+}
+
+.alert-success {
+    border-color: var(--status-success);
+    background: rgba(0, 255, 157, 0.08);
+    color: var(--text-primary);
+}
+
+.text-danger {
+    color: var(--status-error);
 }
 
 /* --- Cyber Icon Buttons (Premium Action Icons) --- */
@@ -442,6 +529,7 @@ h2 {
     font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
+    white-space: nowrap;
     border: 1px solid transparent;
 }
 
@@ -502,22 +590,42 @@ h2 {
 }
 
 /* --- Forms & Inputs --- */
-/* --- Forms & Inputs --- */
 input[type="text"],
 input[type="password"],
 input[type="email"],
 input[type="number"],
+input[type="url"],
 select,
 textarea {
     width: 100%;
-    background: rgba(10, 10, 10, 0.6);
+    background: rgba(0, 0, 0, 0.35);
     border: 1px solid var(--border-glass);
     color: var(--text-primary);
-    padding: 0.75rem 1rem;
     border-radius: var(--radius-sm);
     font-family: var(--font-primary);
-    font-size: 0.9rem;
-    transition: all 0.2s;
+    font-size: 0.85rem;
+    line-height: 1.25;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="url"],
+select {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 0.9rem;
+}
+
+textarea {
+    height: auto;
+    min-height: 110px;
+    padding: 0.75rem 0.9rem;
+    line-height: 1.45;
+    resize: vertical;
 }
 
 input:focus,
@@ -527,6 +635,332 @@ textarea:focus {
     border-color: var(--accent-primary);
     box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
     background: rgba(0, 240, 255, 0.05);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.cyber-select-trigger:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+}
+
+/* --- Form Layout System --- */
+.form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.form-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid--2-1 {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    min-inline-size: 0;
+}
+
+.form-field > label {
+    display: block;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.form-section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.03em;
+    margin: 0 0 0.9rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.form-guide {
+    border: 1px solid var(--accent-primary);
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 240, 255, 0.04);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.form-guide-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+    color: var(--accent-primary);
+}
+
+.form-guide ol,
+.form-guide ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.form-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.25rem;
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+    cursor: pointer;
+    margin: 0;
+}
+
+.form-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    margin: 0.15rem 0 0 0;
+    padding: 0;
+    accent-color: var(--accent-primary);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--border-glass);
+}
+
+.input-with-action {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-inline-size: 0;
+}
+
+.input-with-action > :first-child {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.input-with-action .cyber-icon-btn {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.input-with-action .btn {
+    height: 42px;
+    min-height: 42px;
+    flex-shrink: 0;
+}
+
+.form-provision-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: stretch;
+}
+
+.form-provision-row .btn {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 1rem;
+}
+
+small.hint {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+/* --- CyberSelect Custom Dropdown --- */
+.cyber-select-wrapper {
+    position: relative;
+    width: 100%;
+    min-inline-size: 0;
+    font-family: var(--font-primary);
+}
+
+.cyber-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 0.9rem;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    line-height: 1.25;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.cyber-select-trigger:hover,
+.cyber-select-wrapper.open .cyber-select-trigger {
+    border-color: var(--accent-primary);
+}
+
+.cyber-select-wrapper.open .cyber-select-trigger {
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+    background: rgba(0, 240, 255, 0.04);
+}
+
+.cyber-select-label {
+    flex: 1;
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+}
+
+.cyber-select-caret {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    transition: transform 0.2s ease;
+}
+
+.cyber-select-wrapper.open .cyber-select-caret {
+    transform: rotate(180deg);
+    color: var(--accent-primary);
+}
+
+.cyber-select-options {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #0c1017;
+    border: 1px solid var(--accent-primary);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    z-index: 2500;
+    display: none;
+}
+
+.cyber-select-wrapper.open .cyber-select-options {
+    display: block;
+}
+
+.cyber-select-group-label {
+    padding: 0.45rem 0.85rem 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-primary);
+    opacity: 0.85;
+    background: rgba(255, 255, 255, 0.04);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cyber-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: normal;
+    word-break: break-word;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cyber-select-option:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.cyber-select-option.selected {
+    background: rgba(0, 240, 255, 0.14);
+    color: var(--accent-primary);
+}
+
+.cyber-select-option-check {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+}
+
+.cyber-panel .form-grid,
+.cyber-panel .form-stack {
+    min-inline-size: 0;
+}
+
+.form-panel {
+    padding: 1.25rem 1.5rem;
+}
+
+.service-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.18rem 0.5rem;
+    border: 1px solid var(--border-glass);
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .form-grid,
+    .form-grid--3,
+    .form-grid--2-1,
+    .form-provision-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* --- Modals (Cyber Drawer) --- */
@@ -574,7 +1008,7 @@ textarea:focus {
 
 .modal .modal-content {
     background: var(--bg-card);
-    border: 1px solid var(--accent-primary);
+    border: 1px solid var(--border-glass);
     box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
     padding: 0;
     width: 90%;
@@ -626,9 +1060,9 @@ textarea:focus {
 
 .modal-drawer {
     background: var(--bg-surface);
-    width: 600px;
+    width: 640px;
     /* Wider for technical data */
-    max-width: 90vw;
+    max-width: 94vw;
     height: 100vh;
     border-left: 1px solid var(--accent-primary);
     transform: translateX(100%);
@@ -701,8 +1135,10 @@ textarea:focus {
 
 .modal-body {
     flex: 1;
-    padding: 2rem;
+    padding: 1.5rem 1.75rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
 .modal-footer {
