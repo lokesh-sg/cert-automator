@@ -1,6 +1,6 @@
 # Technical Specifications - CertAutomator
 
-**Version**: v1.2.2.20261220.02
+**Version**: v1.2.2.20261220.03
 **Date**: 2026-12-20
 **Author**: Lokesh G
 
@@ -36,15 +36,15 @@ CertAutomator implements a **Source-Storage-Sink** architecture with alias-aware
 
 ### 2.1 Sources (Inbound)
 - **Native ACME**: Automated issuance via Let's Encrypt/ZeroSSL using DNS-01 (Cloudflare).
-- **Nginx Proxy Manager**: Automated certificate pulling from active NPM instances.
+- **Nginx Proxy Manager**: Automated SSH-based certificate pulling from `/etc/letsencrypt/live/npm-*/` (supports `docker exec` with `sudo` fallback).
 - **Manual Upload**: Multi-part PEM upload via Dashboard.
 
 ### 2.2 Storage (Core)
 - **Encryption**: Private keys are stored as `privkey.enc` using AES-256 symmetric encryption wrapped under the Dual-Envelope `MVK`.
-- **Deduplication**: Pulse-check logic compares SHA-256 / serial numbers of inbound certs vs local storage to prevent redundant service reloads.
+- **Deduplication**: SHA-256 hash comparison of inbound `fullchain.pem` vs local storage prevents redundant service reloads.
 
 ### 2.3 Sinks (Outbound)
-- **Virtualization / Storage / Security**: Proxmox (`:8006`), TrueNAS SCALE/CORE (WS/REST), OpenMediaVault (SSH), OPNsense (REST), Wazuh (SSH), Portainer (SSH/API).
+- **Virtualization / Storage / Security**: Proxmox (`:8006`), TrueNAS SCALE/CORE (WS/REST), OpenMediaVault (SSH), OPNsense (in-place REST `/trust/cert/set` + `config.xml` auto-discovery + optional SSH PHP `config.inc` fallback & `configctl` auto-reload across 13 subsystems), Wazuh (SSH), Portainer (SSH/API).
 - **Aruba Networking**:
   - **Aruba ClearPass (`clearpass`)**: OAuth2 REST API + temporary callback PFX download.
   - **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)**: Hybrid AOS 8 REST API (`:4343`, `UIDARUBA` + `X-CSRF-Token`) + native SCP sink staging (SFTP fallback), PEM/PFX support, `web_server` / `httpd_wrap_prof` binding, isolated `write_memory`, and `cleanup_expired()`.
@@ -55,23 +55,26 @@ CertAutomator implements a **Source-Storage-Sink** architecture with alias-aware
 
 ## 3. Security Specifications
 - **At-Rest Encryption**:
-    - **Config**: Fernet (AES-256 via MVK) with PBKDF2HMAC (100k iterations, SHA-256) envelopes.
-    - **Keys**: Encrypted at rest as `privkey.enc` via MVK; decrypted to temporary files and wiped in `finally` blocks during renewal.
-- **Network Security**: Forced timeouts (10–30s) on external HTTP/API calls and explicit cleanup of temporary PEM/PFX bundles.
+    - **Config**: Fernet (AES-256 via MVK) with PBKDF2HMAC (100k iterations, SHA-256) envelopes and `0600` permissions on `auth.json`, `config.yaml`, and backups.
+    - **Keys**: Encrypted at rest as `privkey.enc` via MVK; decrypted to `0600` temporary files, overwritten with zeros + `fsync`, and deleted in `finally` blocks during renewal.
+- **Auth, API & Transport Security**:
+    - Ephemeral `secrets.token_hex(32)` key when `FLASK_SECRET` is unset (`NODE_ENV=production` fails fast if unset); `POST /setup` locked (`403`) once configured; sliding-window auth rate limiting (`429`, 10 attempts / 15 min) with constant-time comparisons.
+    - API secret redaction (`"********"`) with write-back preservation; HTTP security headers (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`).
+    - Forced timeouts (10–30s) on external HTTP/API calls, `realpath`/`commonpath` path-traversal guards, `shlex.quote` command-injection hardening, OpenSSL `-passout env:PFX_PASS`, and `escapeHtml()` XSS escaping.
 - **Runtime**:
     - **Base Image**: Python 3.13 (Secure Slim Bookworm).
     - **Non-Root**: Container runs as `appuser` (UID 1000).
-    - **CVE Hygiene**: Production builds include `apt-get dist-upgrade -y` and pinned minimum secure PyPI versions.
+    - **CVE Hygiene**: Production builds include `apt-get dist-upgrade -y` and pinned minimum secure PyPI versions (**0 OSV CVEs** across all 33 installed packages).
 
 ## 4. API Reference (Port 5050)
-### Core Endpoints
-- **GET** `/api/status`: Returns system health, source status, and service states.
-- **GET/POST/DELETE** `/api/types`: Lists, creates, or removes custom service-type aliases.
-- **POST** `/api/renew/all`: Iterates through all configured services and pushes certificates.
-- **POST** `/api/renew/<service_name>`: Renews a single service (resolving aliases via `get_handler()`).
-- **POST** `/api/cleanup/<service_name>`: Deletes expired unused certificates for supported handlers (OPNsense, Aruba MM/MD).
-- **POST** `/api/upload`: Direct certificate injection.
-- **GET** `/api/logs`: Real-time log streaming.
+Full endpoint documentation is maintained on the **[GitHub Wiki — REST API Reference](https://github.com/lokesh-sg/cert-automator/wiki/REST-API-Reference)**. Summary of endpoint groups:
+- **Health & Views**: `GET /api/health` (public), `GET /`, `GET /setup`, `GET /login`, `GET /logout`
+- **Auth & Vault**: `POST /setup`, `POST /login`, `POST /api/recover`, `POST /api/reset`, `POST /api/change-password`, `POST /api/recovery-key`
+- **Status & Actions**: `GET /api/status`, `POST /api/renew/all`, `POST /api/renew/<service_name>`, `POST /api/check/<service_name>`, `POST /api/cleanup/<service_name>`, `POST /api/health-check`, `GET /api/logs`
+- **Certificates & Packs**: `POST /api/upload`, `GET /api/certificates`, `POST /api/certificates/upload`, `DELETE /api/certificates/<name>`, `GET /api/cert/inspect`
+- **Services**: `POST /api/services/add`, `POST /api/services/update`, `POST /api/services/bulk-update-pack`, `POST /api/services/delete`
+- **Sources**: `GET /api/sources`, `POST /api/sources/add`, `POST /api/sources/update`, `POST /api/sources/delete`, `POST /api/sources/pull/<source_id>`
+- **Types & Helpers**: `GET/POST/DELETE /api/types`, `POST /api/provision`, `POST /api/detect-paths`, `GET /api/download/<token>[/<filename>]` (one-time ClearPass callback)
 
 ## 5. Environment Setup
 ### Prerequisites

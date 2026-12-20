@@ -8,6 +8,7 @@ from .crypto_utils import CryptoManager
 SECRET_MASK = "********"
 SECRET_FIELDS = frozenset({
     'password',
+    'ssh_password',
     'api_key',
     'api_secret',
     'token_secret',

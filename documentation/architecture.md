@@ -68,26 +68,32 @@ All four Aruba handlers extend `CertificateHandler` and are resolved dynamically
 
 ## 4. Technology Stack
 - **Runtime**: Python 3.13 (Slim Bookworm)
-- **Web Framework**: Flask 3.x (Gunicorn WSGI)
+- **Web Framework**: Flask `>=3.1.3` (Gunicorn WSGI `>=27.0.1`, 1 worker × 4 threads)
 - **Security**:
-    - `cryptography>=50.0.2` (PBKDF2HMAC, Fernet AES-256)
-    - `urllib3>=2.8.0` & `requests>=2.34.2`
+    - `cryptography>=51.0.1` (PBKDF2HMAC, Fernet AES-256)
+    - `urllib3>=2.8.1`, `certifi>=2026.11.20` & `requests>=2.34.2`
+    - `pyyaml>=6.0.5`, `werkzeug>=3.1.9`, `Flask-WTF>=1.3.0`
 - **Transport & Packaging**:
-    - `paramiko>=3.5.0` (SSH, SFTP, native SCP sink, and interactive network CLI shells)
-    - `openssl` (PKCS#12 / PFX conversion with legacy compatibility fallback)
+    - `paramiko>=5.1.0` (SSH, SFTP, native SCP sink, and interactive network CLI shells)
+    - `openssl` (PKCS#12 / PFX conversion with legacy compatibility fallback and `env:PFX_PASS`)
     - `websocket-client>=1.9.2` (TrueNAS SCALE JSON-RPC)
-    - `acme>=5.8.0` (Python ACME v2 Protocol)
+    - `docker>=7.2.0`
+    - `acme>=5.12.1` (Python ACME v2 Protocol)
 
 ## 5. Core Logic Flow (v1.2.2)
-1. **Authentication**: User provides password or recovery key to unlock `MVK`.
+1. **Authentication**: User provides password or recovery key to unlock `MVK` (or unattended auto-unlock via `MASTER_PASSWORD` / `RECOVERY_KEY`).
 2. **Legacy Auto-Migration**: Legacy single-password vaults are automatically migrated to Dual-Envelope mode on first login.
-3. **Collection**: Sources (ACME, NPM) check for updated certificates upstream.
-4. **Deduplication**: Serial number / SHA256 comparison against active certs in `/certs`.
-5. **Alias Resolution & Distribution**: Resolves service-type aliases via `CertManager.get_handler()`, decrypts private keys using `MVK`, and dispatches updates to configured sinks (including Aruba AOS 8, AOS-CX, and AOS-S targets).
+3. **Collection**: Sources (ACME, NPM via SSH) check for updated certificates upstream.
+4. **Deduplication**: SHA-256 hash comparison against active certs in `/certs`.
+5. **Alias Resolution & Distribution**: Resolves service-type aliases via `CertManager.get_handler()`, decrypts private keys to `0600` temp files using `MVK` (wiped with zeros + `fsync` in `finally`), and dispatches updates to configured sinks (including Aruba AOS 8, AOS-CX, and AOS-S targets).
 
 ## 6. Security Framework
-- **DoS Protection**: Mandatory timeouts on all external network IO.
-- **Credential Protection**: All service tokens/passwords are Fernet-encrypted; Web UI JSON previews mask passwords (`"********"`).
+- **Auth & Session Hardening**: Ephemeral `secrets.token_hex(32)` key when `FLASK_SECRET` is unset (refuses start if `NODE_ENV=production`); `POST /setup` locked (`403`) once initialized; sliding-window auth rate limiting (`429`, 10 attempts / 15 min) with constant-time checks; global CSRF protection; `HttpOnly`/`SameSite=Lax` cookies.
+- **HTTP Security Headers**: Sets `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store` on `/api/*`.
+- **API Secret Masking**: `password`, `ssh_password`, `api_key`, `api_secret`, `token_secret`, `client_secret`, `pfx_password`, `enable_password`, `dns_token`, `access_token` redacted as `"********"` in API responses with write-back preservation.
+- **OPNsense Zero-Touch Renewal (`opnsense_handler.py`)**: Inspects `/conf/config.xml` (SSH or backup API), renews certificates in-place preserving `refid` (`POST /api/trust/cert/set/<uuid>` with SSH native PHP `config.inc` / `write_config()` fallback and stale duplicate consolidation), reloads plugin services via REST reconfigure / `configctl`, and restarts `webgui` last.
+- **Injection, Path & XSS Defenses**: `realpath` + `commonpath` boundary checks on packs and `/api/download/`; `shlex.quote` and strict regex validation across SSH/NPM/Docker handlers; OpenSSL `-passout env:PFX_PASS`; webhook URL scheme & CRLF header validation; `escapeHtml()` XSS escaping in `index.html`.
+- **DoS Protection & Zero-CVE Hygiene**: Mandatory 10–30s timeouts on external network IO; `0600` permissions on `auth.json`, `config.yaml`, and backups; **0 OSV.dev vulnerabilities** across all 33 installed Python packages.
 - **Privilege Separation**: App runs as `appuser:1000`. No root required for internal logic.
 
 ## 7. Deployment

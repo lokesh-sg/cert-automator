@@ -1,5 +1,17 @@
 ## [v1.2.2] - 2026-12-20 (Latest)
 
+### Added (OPNsense Zero-Touch In-Place Renewal — Build 20261220.03)
+- **In-Place Certificate Renewal & Auto-Reload** (`dev/app/opnsense_handler.py`):
+    - Updates existing OPNsense certificates in-place via `POST /api/trust/cert/set/<uuid>` (preserving `refid` so bound services keep working without manual reassignment).
+    - Reads `/conf/config.xml` over SSH (or `GET /api/core/backup/download/this`) and inspects the XML tree to automatically discover every referenced subsystem across 13 services: `webgui`, `haproxy`, `openvpn`, `ipsec` (`swanctl`), `captiveportal`, `nginx`, `caddy`, `unbound`, `syslog`, `monit`, `freeradius`, `proxy` (`postfix`), and `bind` (including comma-separated lists such as HAProxy `ssl_certificates`).
+    - Auto-selects the target certificate by explicit `cert_uuid` → `cert_descr` → active (`in_use`) CN/SAN match (preferring WebGUI) → existing `AutoRenew-*` / `CertAutomator-*` CN/SAN match → first-time import (`/api/trust/cert/add`).
+    - Falls back automatically to OPNsense's native PHP `config.inc` (`write_config()`) over SSH using randomized `/tmp/opn_<nonce>_*` staging (`chmod 600`, `shlex.quote`d `argv`, strict ID regex validation, cleaned up in `finally`) if REST `/set/<uuid>` fails or alters `refid`, to consolidate stale duplicate `refid`s for the same CN / managed prefix, or to bind `<ssl-certref>` on first-time import.
+    - Automatically reloads all non-WebGUI affected services first (`POST /api/<svc>/service/reconfigure`, falling back to `configctl <svc> restart` / `configctl strongswan restart`), then restarts `webgui` strictly **last** via `configctl webgui restart` (handling expected lighttpd connection drops gracefully). API-only mode still reloads plugins and sets `manual_activation: true` for WebGUI.
+- **Secret Masking & Web UI** (`dev/app/config_manager.py`, `dev/app/templates/index.html`):
+    - Added `ssh_password` to `SECRET_FIELDS` for API redaction (`"********"`) and write-back preservation.
+    - Added **OPNsense In-Place Renewal & Auto-Reload** panel (`update_mode`, optional `cert_descr`, `ssh_user`, `ssh_password`, `ssh_key_path`, `ssh_port`, `auto_reload_services`, and `auto_consolidate_refs`), updated setup guide, and escaped dynamic renewal modal text.
+- **Documentation Cleanup**: Removed outdated details across `README.md` and `documentation/*.md` (matching `v1.2.2` code behavior).
+
 ### Added (Aruba Networking Integrations)
 - **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)** (`dev/app/aruba_aos8_handler.py`):
     - Shared ArubaOS 8 handler using the official REST API on port `4343` (`/v1/api/login`, `UIDARUBA`, optional `X-CSRF-Token`) paired with native SCP sink staging to device flash (with SFTP fallback).

@@ -25,18 +25,19 @@ CertAutomator is a powerful, secure, and user-friendly web application designed 
 CertAutomator speaks the language of your favorite local and enterprise services:
 - **API Drivers**: Proxmox, TrueNAS (SCALE/CORE), OPNsense, Portainer, Aruba CX Switches (AOS-CX REST `v10.xx`).
 - **Hybrid Network Automation**: Aruba Mobility Master / Conductor & Controller / Gateway (AOS 8 REST `:4343` + SCP), Aruba ProCurve / AOS-S Switches (SSH + REST `cli_batch`).
-- **SSH/SCP Tunneling**: Syncthing, Wazuh, Heimdall, Generic Linux.
+- **SSH/SCP Tunneling**: OpenMediaVault (OMV), Syncthing, Wazuh, Heimdall, Generic Linux.
 - **Advanced Conversion**: Aruba ClearPass (PEM to PFX auto-conversion).
 - **Extensible**: Generic Webhooks and custom alias handler support.
 
 ---
 
 ## What's New in v1.2.2?
+- **OPNsense Zero-Touch In-Place Renewal & Auto-Reload (`Build v1.2.2.20261220.03`)**: In-place certificate renewal preserving `refid` (`POST /api/trust/cert/set/<uuid>` with SSH native PHP `config.inc` fallback and stale duplicate consolidation), `config.xml` reference auto-discovery across 13 subsystems (`webgui`, `haproxy`, `openvpn`, `ipsec`, `captiveportal`, `nginx`, `caddy`, `unbound`, `syslog`, `monit`, `freeradius`, `proxy`, `bind`), automatic plugin REST/SSH reloads (`webgui` restarted last), and a dedicated OPNsense UI configuration panel with `ssh_password` secret masking.
 - **Aruba Mobility Master / Conductor (`aruba_mm`) & Controller / Gateway (`aruba_md`)**: Shared AOS 8 handler using the official REST API (`:4343`, `UIDARUBA` + `X-CSRF-Token`) and native SCP staging (SFTP fallback) with PEM/PFX support, certificate rotation, isolated `write_memory` commits, and expired-certificate cleanup.
 - **Aruba CX Switches (`aruba_cx`)**: Native AOS-CX REST API (`v10.xx`) integration with auto version discovery, Trust Anchor profile management, non-destructive `certificate_association` updates, reload-resilient `startup-config` saves, and SSH fallback.
 - **Aruba ProCurve / AOS-S Switches (`aruba_aoss`)**: Interactive SSH PEM import paired with REST `cli_batch` commit support across `auto`, `signed_csr`, and `ta_only` deployment modes.
 - **Web UI & Alias Resolution**: Added dedicated Aruba guides/forms with secret masking and smart MM/MD `config_path` auto-switching, plus alias-aware handler resolution across renewals and cleanups.
-- **Security Hardening & Zero-CVE Dependency Upgrades (Build `v1.2.2.20261220.02`)**: Auth rate limiting (`429`), setup-override lock (`403`), ephemeral random `FLASK_SECRET`, API secret masking, strict path-traversal & remote command-injection defenses, XSS escaping, and HTTP security headers. Upgraded `paramiko>=5.1.0` (CVE-2026-44405), `setuptools>=84.2.1` (GHSA-xmj3-9gf7-h52w), `cryptography>=51.0.1`, `urllib3>=2.8.1`, `certifi>=2026.11.20`, `pyyaml>=6.0.5`, `gunicorn>=27.0.1`, and `acme>=5.12.1` (0 OSV CVEs across all 33 installed packages).
+- **Security Hardening & Zero-CVE Dependency Upgrades (`Build v1.2.2.20261220.02+`)**: Auth rate limiting (`429`), setup-override lock (`403`), ephemeral random `FLASK_SECRET`, API secret masking, strict path-traversal & remote command-injection defenses, XSS escaping, and HTTP security headers. Upgraded `paramiko>=5.1.0` (CVE-2026-44405), `setuptools>=84.2.1` (GHSA-xmj3-9gf7-h52w), `cryptography>=51.0.1`, `urllib3>=2.8.1`, `certifi>=2026.11.20`, `pyyaml>=6.0.5`, `gunicorn>=27.0.1`, and `acme>=5.12.1` (0 OSV CVEs across all 33 installed packages).
 - **Includes all v1.2.1 reliability features**: Dual-Envelope Cryptography (`MVK`), background watchdog scheduler under Gunicorn, and Portainer distroless hardening.
 
 ---
@@ -62,8 +63,6 @@ CertAutomator speaks the language of your favorite local and enterprise services
 
 ### 1. Create a `docker-compose.yml`
 ```yaml
-version: '3.8'
-
 services:
   cert-automator:
     image: lokeshsg/cert-automator:latest
@@ -87,9 +86,10 @@ services:
 
 ### 2. Initialize & Launch
 ```bash
-# Create persistent storage files
+# Create persistent storage files & match non-root container UID 1000
 touch config.yaml auth.json
 mkdir -p certs backup logs
+chown -R 1000:1000 config.yaml auth.json certs backup logs
 
 # Fire it up
 docker compose up -d
@@ -108,7 +108,9 @@ Visit `http://[server-ip]:5050` to set your administrator credentials and initia
 
 ---
 
-## Community & Support
+## Documentation & Community
+Full setup guides, architecture diagrams, security specs, and the REST API reference live in the **[GitHub Wiki](https://github.com/lokesh-sg/cert-automator/wiki)**.
+
 CertAutomator is built for the community. If you encounter issues or want to suggest a new handler, please check the logs or reach out on [GitHub](https://github.com/lokesh-sg/cert-automator)! 
 
 *Built for privacy and automation.*

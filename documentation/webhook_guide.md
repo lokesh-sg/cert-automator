@@ -15,17 +15,22 @@ When you select the `webhook` type, the following fields will appear:
 ### Target URL
 The full HTTP or HTTPS endpoint where the request will be sent.
 *   **Example**: `https://192.168.1.50/api/v1/system/ssl/upload`
-*   **Note**: If the target uses a self-signed certificate, the system *currently* defaults to verifying SSL. (Future update: allow disabling verification).
+*   **Allowed Schemes**: Only `http://` and `https://` URLs with a valid host are accepted.
+
+### Verify SSL (`verify_ssl`)
+Controls TLS certificate verification for HTTPS webhook endpoints.
+*   **Default**: `true` (strict TLS verification enabled).
+*   Set `verify_ssl: false` only for internal endpoints using self-signed certificates.
 
 ### Method
-The HTTP verb to use.
+The HTTP verb to use (30-second request timeout).
 *   `POST`: Most common for creating/uploading.
 *   `PUT`: Common for updating existing resources.
 *   `PATCH`: For partial updates.
 
 ### Headers (JSON)
 A JSON object representing HTTP headers to include in the request. This is typically used for authentication.
-*   **Format**: Must be valid JSON.
+*   **Format**: Must be a valid JSON object. Header keys and values containing CR/LF (`\r`, `\n`) characters are rejected to prevent header injection.
 *   **Example (Bearer Token)**:
     ```json
     {

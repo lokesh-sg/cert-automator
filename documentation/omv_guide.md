@@ -16,7 +16,7 @@ Unlike other integrations (e.g., Proxmox, TrueNAS) which use an API, OpenMediaVa
 ## How It Works
 CertAutomator uses an intelligent "Zero Config" approach:
 1.  **Connects via SSH**: Uses the provided credentials (root or sudoer).
-2.  **Auto-Deploys Helper**: Automatically uploads a safe helper script to `/tmp/omv_cert_helper.sh`.
+2.  **Auto-Deploys Helper**: Automatically uploads a safe helper script to a randomized `/tmp/omv_helper_<nonce>.sh` path (with `chmod 600` on the staged private key and strict UUID format validation).
 3.  **Discovers UUID**: Finds the currently active SSL certificate from `config.xml` (or falls back to the most recent file).
 4.  **Updates Database**: Executes the helper script to securely update the OMV configuration database (`omv-confdbadm`) and deploy changes (`omv-salt`).
 5.  **Clean Up**: Removes temporary files.

@@ -1,6 +1,6 @@
 # Aruba ClearPass API Setup Guide
 
-This guide describes how to generate the **API Client ID** and **Client Secret** required for `cert-automate` to interact with Aruba ClearPass Policy Manager (CPPM).
+This guide describes how to generate the **API Client ID** and **Client Secret** required for **CertAutomator** to interact with Aruba ClearPass Policy Manager (CPPM).
 
 ## Prerequisites
 - Administrative access to ClearPass Policy Manager.
@@ -15,7 +15,7 @@ This guide describes how to generate the **API Client ID** and **Client Secret**
 ### 2. Create a New Client
 1.  Click **Create API client** (top right).
 2.  Fill in the following details:
-    -   **Name**: `cert-automate` (or any identifier).
+    -   **Name**: `cert-automator` (or any identifier).
     -   **Description**: "Certificate Automation Service".
     -   **Operator Profile**: `Super Administrator` (or a custom profile with `Certificates > Read, Write` access).
     -   **Grant Type**: Select **Client credentials**.
@@ -26,14 +26,16 @@ This guide describes how to generate the **API Client ID** and **Client Secret**
 2.  **IMPORTANT**: The system will display the **Client ID** and **Client Secret**.
     -   Copy these values immediately. The secret cannot be viewed again later.
 
-## Configuration in Cert-Automate
-Once you have the credentials, configure your service in `cert-automate` as follows:
+## Configuration in CertAutomator
+Once you have the credentials, configure your service in **CertAutomator** as follows:
 
 -   **Type**: `clearpass`
--   **Host**: `https://<your-cppm-ip>` (Ensure HTTPS)
+-   **Host**: `https://<your-cppm-ip>` (`https://` is auto-prepended if omitted)
 -   **Client ID**: Paste the Client ID from step 3.
--   **Client Secret**: Paste the Client Secret from step 3.
--   **Callback Host** (Optional): The IP address of the `cert-automate` server (so CPPM can reach back to download the certificate).
--   **Additional Nodes** (Optional): Comma-separated list of IP addresses for other nodes in the cluster (e.g., `10.1.1.2, 10.1.1.3`).
-    -   The system will automatically generate unique download URLs for each node to prevent token conflicts.
-    -   Certificates will be pushed to the **Publisher** (Primary Host) and all **Subscribers** (Additional Nodes) in sequence.
+-   **Client Secret**: Paste the Client Secret from step 3 (encrypted at rest; masked in API responses).
+-   **Certificate Usage (`cert_usage`)**: `HTTPS` (default), `HTTPS(RSA)`, `HTTPS(ECC)`, `RADIUS`, `RadSec`, or `Database`.
+-   **PFX Password (`pfx_password`)** *(Optional)*: Leave blank to auto-generate a random 16-character alphanumeric passphrase. Passed to OpenSSL via `env:PFX_PASS` (with `-legacy` fallback).
+-   **Callback Host (`callback_host`)** *(Optional)*: Reachable IP/hostname of the CertAutomator server so ClearPass can download the staged `.pfx` over TCP port `5050` (auto-detects local IP if unset).
+-   **Additional Nodes (`additional_nodes`)** *(Optional)*: Comma-separated list of IP addresses/hostnames for Subscriber nodes in the cluster (e.g., `10.1.1.2, 10.1.1.3`).
+    -   The system discovers cluster Server UUIDs via `GET /api/cluster/server` and generates a **fresh, one-time-use, 10-minute** download URL (`/api/download/<token>/clearpass.pfx`) for each node to prevent token collisions.
+    -   Certificates are pushed to the **Publisher** (Primary Host) and all **Subscribers** (Additional Nodes) in sequence.

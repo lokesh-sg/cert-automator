@@ -8,7 +8,7 @@ This document provides a complete reference for all supported environment variab
 
 | Variable | Default Value | Required? | Category | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `FLASK_SECRET` | `'dev-fallback-secret-key-non-secure'` | **Yes** (in Prod) | Security | Session signing key for cookies & CSRF tokens. |
+| `FLASK_SECRET` | Random ephemeral `secrets.token_hex(32)` *(refuses start if `NODE_ENV=production`)* | **Yes** (in Prod) | Security | Session signing key for cookies & CSRF tokens. |
 | `NODE_ENV` | `None` | Optional | Runtime | Set to `'production'` to enforce strict security checks. |
 | `USE_HTTPS` | `'false'` | Optional | Security | Set to `'true'` when accessed directly via HTTPS or behind an SSL-terminating reverse proxy with forwarded SSL. |
 | `MASTER_PASSWORD` | `None` | Optional | Vault | Unattended auto-unlock for background watchdog on container reboot. |
@@ -28,7 +28,7 @@ This document provides a complete reference for all supported environment variab
 ### 1. Security & Web Session
 
 #### `FLASK_SECRET`
-* **Default**: `'dev-fallback-secret-key-non-secure'`
+* **Default**: Cryptographically random ephemeral secret (`secrets.token_hex(32)`) generated on startup when unset (sessions do not persist across container restarts).
 * **Type**: String (cryptographically random recommended)
 * **Function**: Cryptographic secret key used by Flask to sign session cookies and generate CSRF prevention tokens.
 * **Best Practice**: Generate a 32+ character random string (e.g. `openssl rand -hex 32`) and provide it in your `docker-compose.yml` or `.env`.
@@ -107,8 +107,6 @@ CertAutomator features **Smart Fallback Path Resolution**: it prioritizes explic
 ## Production `docker-compose.yml` Example
 
 ```yaml
-version: '3.8'
-
 services:
   cert-automator:
     image: lokeshsg/cert-automator:latest

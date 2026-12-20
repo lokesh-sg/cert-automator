@@ -797,30 +797,31 @@
 
                 // Handle Rich Response (Global)
                 if (res.success && res.manual_activation) {
-                    // Try to find host for the link
-                    let host = "your OPNsense firewall";
-                    // Try to finding it in the card text content as a fallback or fetching status again is overkill.
-                    // Let's just give a generic message if we can't find it, or use the UUID.
-
                     let body = `<p><strong>Certificate Uploaded Successfully!</strong></p>
                                 <div class="alert alert-warning">
-                                    <strong>Action Required:</strong> Log in to OPNsense
-                                    and go to <code>System > Settings > Administration</code>.
-                                    <br>Select the new certificate (UUID: <code>${res.uuid || 'new'}</code>) and Save.
+                                    <strong>Action Required:</strong> ${escapeHtml(res.message || 'Log in to OPNsense and go to System > Settings > Administration.')}
+                                    <br>Certificate UUID: <code>${escapeHtml(res.uuid || 'new')}</code>
                                 </div>`;
 
                     let buttons = "";
                     if (res.expired_count > 0) {
-                        body += `<hr><p class="text-danger">Found ${res.expired_count} expired 'AutoRenew' certificates.</p>`;
-                        buttons = `<button class="btn btn-danger" onclick="cleanupService('${name}')">Delete Expired Certs</button>`;
+                        body += `<hr><p class="text-danger">Found ${escapeHtml(String(res.expired_count))} expired managed certificates.</p>`;
+                        buttons = `<button class="btn btn-danger" onclick="cleanupService('${escapeHtml(name)}')">Delete Expired Certs</button>`;
                     }
 
                     showActionModal("Manual Activation Required", body, buttons);
+                } else if (res.success && res.expired_count > 0) {
+                    let body = `<p><strong>Renewal Successful!</strong></p>
+                                <div class="alert alert-success">${escapeHtml(res.message || 'Certificate renewed and services reloaded.')}</div>
+                                <hr><p class="text-danger">Found ${escapeHtml(String(res.expired_count))} expired managed certificates.</p>`;
+                    let buttons = `<button class="btn btn-danger" onclick="cleanupService('${escapeHtml(name)}')">Delete Expired Certs</button>`;
+                    showActionModal("Renewal Complete", body, buttons);
+                    fetchStatus();
                 } else if (!res.success) {
                     showToast("Renew Failed: " + res.message, "error");
                 } else {
                     // Standard success
-                    showToast("Renewal Successful", "success");
+                    showToast(res.message || "Renewal Successful", "success");
                     // Refresh status to show new expiry
                     fetchStatus();
                 }
@@ -1507,14 +1508,11 @@
 
                 <!-- OPNsense Manual Guide -->
                 <div id="section-opnsense-guide" class="dynamic-section" style="display: none; margin-bottom: 1rem; border: 1px solid var(--accent-primary); padding: 1rem; border-radius: 0.5rem; background: rgba(45, 212, 191, 0.05);">
-                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ How to get API Credentials</div>
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-primary);">ℹ️ OPNsense Zero-Touch Renewal Setup</div>
                     <ol style="font-size: 0.85rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.5;">
-                        <li>Log in to your <strong>OPNsense WebGUI</strong>.</li>
-                        <li>Go to <strong>System &gt; Access &gt; Users</strong>.</li>
-                        <li>Edit your user (e.g. <code>root</code>) or create a dedicated API user.</li>
-                        <li>Scroll down to <strong>API keys</strong> and click the <strong>(+)</strong> button.</li>
-                        <li>A file (<code>apikey.txt</code>) will download. Open it.</li>
-                        <li>Copy the <strong>key</strong> and <strong>secret</strong> into the fields below.</li>
+                        <li><strong>API Key</strong>: Go to <strong>System &gt; Access &gt; Users</strong>, edit your user, click <strong>(+)</strong> under <strong>API keys</strong>, and copy the <code>key</code> and <code>secret</code> below.</li>
+                        <li><strong>Auto-Reload (Recommended)</strong>: Enable SSH under <strong>System &gt; Settings &gt; Administration &gt; Secure Shell</strong> and enter SSH credentials below so CertAutomator can keep references in-place, consolidate duplicates, and run <code>configctl webgui restart</code> automatically.</li>
+                        <li>In-place updates preserve the existing certificate <code>refid</code>, so WebGUI, HAProxy, OpenVPN, IPsec, Caddy, and other plugins keep working without manual reassignment.</li>
                     </ol>
                 </div>
 
@@ -1813,6 +1811,54 @@
                         <input type="password" id="conf-api-secret" value="${service ? service.api_secret || '' : ''}">
                      </div>
                 </div>
+
+                <!-- OPNsense In-Place Renewal & SSH Auto-Reload -->
+                <div id="section-opnsense-config" class="cyber-panel dynamic-section" style="display: none; margin-bottom: 1rem; padding: 1.5rem;">
+                    <div style="font-weight: 600; margin-bottom: 1rem; color: var(--text-primary);">OPNsense In-Place Renewal &amp; Auto-Reload</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Update Mode</label>
+                            <select id="opn-update-mode">
+                                <option value="in_place" ${!service || !service.update_mode || service.update_mode === 'in_place' ? 'selected' : ''}>In-Place Update (Preserve refid — Recommended)</option>
+                                <option value="add_new" ${service && service.update_mode === 'add_new' ? 'selected' : ''}>Import New &amp; Rebind References</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">Target Cert Description (Optional)</label>
+                            <input type="text" id="opn-cert-descr" value="${service ? escapeHtml(service.cert_descr || '') : ''}" placeholder="Auto-detect by CN/SAN">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH User (for Auto-Reload / Fallback)</label>
+                            <input type="text" id="opn-ssh-user" value="${service ? escapeHtml(service.ssh_user || '') : ''}" placeholder="root">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Password</label>
+                            <input type="password" id="opn-ssh-pass" value="${service ? escapeHtml(service.ssh_password || '') : ''}" placeholder="Leave blank if using SSH key">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Key Path (Optional)</label>
+                            <input type="text" id="opn-ssh-key" value="${service ? escapeHtml(service.ssh_key_path || '') : ''}" placeholder="/keys/opnsense_ed25519">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.85rem; margin-bottom: 0.25rem; display:block;">SSH Port</label>
+                            <input type="number" id="opn-ssh-port" value="${service ? (service.ssh_port || 22) : 22}">
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="opn-auto-reload" ${!service || service.auto_reload_services !== false ? 'checked' : ''} style="width:auto;">
+                            Auto-reload affected services (WebGUI, HAProxy, OpenVPN, IPsec, Caddy, etc.)
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="opn-consolidate-refs" ${!service || service.auto_consolidate_refs !== false ? 'checked' : ''} style="width:auto;">
+                            Consolidate stale duplicate certificate references matching this domain
+                        </label>
+                    </div>
+                </div>
                 
                 <div class="upload-card" style="margin-bottom: 1rem;">
                     <label>Additional Config (JSON)</label>
@@ -1975,12 +2021,40 @@
                 }
 
                 // API Creds
-                if (['opnsense', 'truenas'].includes(type)) {
+                const baseType = serviceTypesMap[type] || type;
+                if (['opnsense', 'truenas'].includes(baseType)) {
                     const k = document.getElementById('conf-api-key'); if (k) payload.api_key = k.value;
                     const s = document.getElementById('conf-api-secret'); if (s) payload.api_secret = s.value;
                 }
 
-                const baseType = serviceTypesMap[type] || type;
+                // OPNsense In-Place & SSH Options
+                if (baseType === 'opnsense') {
+                    const m = document.getElementById('opn-update-mode'); if (m) payload.update_mode = m.value;
+                    const d = document.getElementById('opn-cert-descr');
+                    if (d) {
+                        if (d.value.trim()) payload.cert_descr = d.value.trim();
+                        else delete payload.cert_descr;
+                    }
+                    const su = document.getElementById('opn-ssh-user');
+                    if (su) {
+                        if (su.value.trim()) payload.ssh_user = su.value.trim();
+                        else delete payload.ssh_user;
+                    }
+                    const sp = document.getElementById('opn-ssh-pass');
+                    if (sp) {
+                        if (sp.value) payload.ssh_password = sp.value;
+                        else delete payload.ssh_password;
+                    }
+                    const sk = document.getElementById('opn-ssh-key');
+                    if (sk) {
+                        if (sk.value.trim()) payload.ssh_key_path = sk.value.trim();
+                        else delete payload.ssh_key_path;
+                    }
+                    const spt = document.getElementById('opn-ssh-port');
+                    if (spt && spt.value) payload.ssh_port = parseInt(spt.value, 10) || 22;
+                    const ar = document.getElementById('opn-auto-reload'); if (ar) payload.auto_reload_services = ar.checked;
+                    const cr = document.getElementById('opn-consolidate-refs'); if (cr) payload.auto_consolidate_refs = cr.checked;
+                }
 
                 // ClearPass
                 if (baseType === 'clearpass') {
@@ -2212,9 +2286,11 @@
                 const provSec = document.getElementById('section-provision');
                 if (provSec) provSec.style.display = (['proxmox', 'truenas', 'portainer'].includes(type)) ? 'block' : 'none';
 
-                // OPNsense Guide
+                // OPNsense Guide & Config
                 const opnSec = document.getElementById('section-opnsense-guide');
                 if (opnSec) opnSec.style.display = (type === 'opnsense') ? 'block' : 'none';
+                const opnCfg = document.getElementById('section-opnsense-config');
+                if (opnCfg) opnCfg.style.display = (type === 'opnsense') ? 'block' : 'none';
 
                 const provUser = document.getElementById('prov-user');
                 if (provUser) {
@@ -2328,6 +2404,35 @@
                 if (['opnsense', 'truenas'].includes(type)) {
                     if (document.getElementById('conf-api-key')) current.api_key = document.getElementById('conf-api-key').value;
                     if (document.getElementById('conf-api-secret')) current.api_secret = "********"; // MASKED
+                }
+
+                // OPNsense In-Place & SSH Options
+                if (type === 'opnsense') {
+                    const m = document.getElementById('opn-update-mode'); if (m) current.update_mode = m.value;
+                    const d = document.getElementById('opn-cert-descr');
+                    if (d) {
+                        if (d.value.trim()) current.cert_descr = d.value.trim();
+                        else delete current.cert_descr;
+                    }
+                    const su = document.getElementById('opn-ssh-user');
+                    if (su) {
+                        if (su.value.trim()) current.ssh_user = su.value.trim();
+                        else delete current.ssh_user;
+                    }
+                    const sp = document.getElementById('opn-ssh-pass');
+                    if (sp) {
+                        if (sp.value) current.ssh_password = "********";
+                        else delete current.ssh_password;
+                    }
+                    const sk = document.getElementById('opn-ssh-key');
+                    if (sk) {
+                        if (sk.value.trim()) current.ssh_key_path = sk.value.trim();
+                        else delete current.ssh_key_path;
+                    }
+                    const spt = document.getElementById('opn-ssh-port');
+                    if (spt && spt.value) current.ssh_port = parseInt(spt.value, 10) || 22;
+                    const ar = document.getElementById('opn-auto-reload'); if (ar) current.auto_reload_services = ar.checked;
+                    const cr = document.getElementById('opn-consolidate-refs'); if (cr) current.auto_consolidate_refs = cr.checked;
                 }
 
                 // Aruba AOS 8 (MM / MD)
@@ -2465,6 +2570,18 @@
             ['conf-api-key', 'conf-api-secret'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.oninput = updateJson;
+            });
+
+            // OPNsense Inputs
+            [
+                'opn-update-mode', 'opn-cert-descr', 'opn-ssh-user', 'opn-ssh-pass',
+                'opn-ssh-key', 'opn-ssh-port', 'opn-auto-reload', 'opn-consolidate-refs'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.oninput = updateJson;
+                    el.onchange = updateJson;
+                }
             });
 
             // ClearPass Inputs

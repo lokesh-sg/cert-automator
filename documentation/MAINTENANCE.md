@@ -1,5 +1,5 @@
 # Maintenance & Lifecycle Guide
-<!-- Last Updated: 2026-01-09 -->
+<!-- Last Updated: 2026-12-20 -->
 
 This document outlines how to manage, update, and maintain CertAutomator in a production environment.
 
@@ -32,14 +32,15 @@ All critical data is stored in **Docker Volumes** on your host machine.
 
 > [!IMPORTANT]
 > **UID 1000 Requirement**: The container runs as a secure non-root user (`appuser`, UID 1000). Ensure your host volumes are owned by this user:
-> `chown -R 1000:1000 ./app ./certs ./backup`
+> `chown -R 1000:1000 config.yaml auth.json certs backup logs`
 
 | File/Folder | Purpose | Host Location (Default) |
 | :--- | :--- | :--- |
-| `config.yaml` | Encrypted service settings | `./app/config.yaml` |
-| `auth.json` | Admin user database | `./app/auth.json` |
-| `certs/` | Downloaded certificates | `./certs/` |
-| `backup/` | Automatic config backups | `./backup/` |
+| `config.yaml` | Encrypted service settings (`0600`) | `./config.yaml` (mounted to `/app/config.yaml`) |
+| `auth.json` | Admin user database (`0600`) | `./auth.json` (mounted to `/app/auth.json`) |
+| `certs/` | Managed certificate packs | `./certs/` (mounted to `/certs`) |
+| `backup/` | Automatic config backups (`0600`) | `./backup/` (mounted to `/backup`) |
+| `logs/` | Rotating application logs | `./logs/` (mounted to `/app/logs`) |
 
 ---
 
@@ -47,7 +48,7 @@ All critical data is stored in **Docker Volumes** on your host machine.
 
 CertAutomator performs **automatic rolling backups** of your `config.yaml` every time you save a change.
 
-- **Retention**: The app keeps the last **20 backups** in `./backup/config/`.
+- **Retention**: The app keeps the last **20 backups** directly inside `./backup/` (or `./backups/` in local dev) with `0600` permissions.
 - **Strategy**: Before applying any internal schema changes (in future updates), the app always ensures the current config is backed up first.
 - **Manual Backup**: It is highly recommended to occasionally copy the entire `./backup/` folder to a separate machine/cloud storage.
 
@@ -78,6 +79,6 @@ If you need to deploy CertAutomator on a new server or share it with others:
 
 ## Log Maintenance
 
-Logs are stored in `./app/logs/cert_automate.log`.
+Logs are stored in `./logs/cert_automate.log` (mounted to `/app/logs/cert_automate.log`) and rotate at **10 MB** with up to **5 backups**.
 - To view logs: `docker compose logs -f`
-- To clear logs: `truncate -s 0 ./app/logs/cert_automate.log` (No restart required).
+- To clear logs: `truncate -s 0 ./logs/cert_automate.log` (No restart required).

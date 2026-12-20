@@ -13,7 +13,7 @@ In a standard Docker deployment (or dev setup), persistent state is maintained a
 | **Authentication** | `auth.json` | Stores username, `password_envelope`, and `recovery_envelope`. |
 | **Vault Config** | `config.yaml` | AES-256 encrypted service configurations, SSH targets, and API tokens. |
 | **Certificates** | `certs/` | Managed TLS certificates and encrypted private keys (`privkey.enc`). |
-| **Backups** | `backups/` | Rolling historical backups of `config.yaml` (up to 20 historical copies). |
+| **Backups** | `backup/` (Docker) / `backups/` (local dev) | Rolling historical backups of `config.yaml` (up to 20 copies, `0600` permissions). |
 
 ---
 
@@ -63,11 +63,12 @@ If your `config.yaml` becomes corrupted or accidentally modified:
    ```
 2. **Find Most Recent Backup**:
    ```bash
-   ls -lh backups/
+   ls -lh backup/
    ```
 3. **Restore Backup File**:
    ```bash
-   cp backups/config.YYYYMMDD-HHMMSS.yaml.bak config.yaml
+   cp backup/config.YYYYMMDD-HHMMSS.yaml.bak config.yaml
+   chown 1000:1000 config.yaml && chmod 600 config.yaml
    ```
 4. **Restart Container**:
    ```bash
@@ -84,11 +85,30 @@ To migrate your configuration and certificates to a new host or production envir
    - `auth.json`
    - `config.yaml`
    - `certs/` directory
-3. **Permissions**: Set proper file ownership on the target server (`chown -R 1000:1000 app certs`).
+3. **Permissions**: Set proper file ownership and restrictive permissions on the target server:
+   ```bash
+   chown -R 1000:1000 config.yaml auth.json certs backup logs
+   chmod 600 config.yaml auth.json
+   ```
 4. **Launch Production Container**:
    ```bash
    docker compose up -d
    ```
+
+---
+
+### Scenario 5: Regenerate a Compromised Emergency Recovery Key
+1. Open **Settings** in the CertAutomator dashboard (requires an authenticated session).
+2. Enter your current Master Password and click **Regenerate Recovery Key** (`POST /api/recovery-key`).
+3. Copy and store the new 32-character key immediately — the old key is invalidated as soon as `recovery_envelope` is replaced.
+
+---
+
+### Scenario 6: Factory Reset (`POST /api/reset`)
+If you intentionally want to re-initialize CertAutomator from scratch:
+- Requires `confirm_reset: true` plus either your **Master Password** or **Emergency Recovery Key** (rate-limited).
+- Before deleting active files, CertAutomator automatically preserves safety copies as `config.yaml.reset_backup_<YYYYMMDD_HHMMSS>` and `auth.json.reset_backup_<YYYYMMDD_HHMMSS>`.
+- Your session is cleared and the instance redirects back to `/setup`.
 
 ---
 
